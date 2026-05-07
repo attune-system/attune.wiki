@@ -99,6 +99,22 @@ Actions receive:
 | `ATTUNE_RULE` | Rule ref when rule-triggered. |
 | `ATTUNE_TRIGGER` | Trigger ref when event-triggered. |
 
+Example for a rule-triggered action with execution permission refs:
+
+```bash
+ATTUNE_ACTION=my_pack.remediate
+ATTUNE_PACK_REF=my_pack
+ATTUNE_EXEC_ID=12345
+ATTUNE_API_URL=http://api:8080
+ATTUNE_API_TOKEN=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+ATTUNE_ARTIFACTS_DIR=/opt/attune/artifacts
+ATTUNE_RUNTIME_ENVS_DIR=/opt/attune/runtime_envs
+ATTUNE_RULE=my_pack.on_alert
+ATTUNE_TRIGGER=my_pack.alert_received
+```
+
+For a manual execution without permission refs, the same action would still receive `ATTUNE_ACTION`, `ATTUNE_PACK_REF`, `ATTUNE_EXEC_ID`, `ATTUNE_API_URL`, `ATTUNE_ARTIFACTS_DIR`, and `ATTUNE_RUNTIME_ENVS_DIR`, but not `ATTUNE_API_TOKEN`, `ATTUNE_RULE`, or `ATTUNE_TRIGGER`.
+
 Do not assume `ATTUNE_API_TOKEN` exists. Actions should fail clearly if they require API access but were run without permission refs.
 
 ## Execution API access
@@ -110,7 +126,256 @@ default_execution_permission_set_refs:
   - standard
 ```
 
-Use `standard` for same-pack/action key and artifact access. Use named permission sets for additional API access.
+Use `standard` when the action needs to call the Attune API for resources that belong to the executing action or pack. Common cases include:
+
+- Reading/decrypting pack- or action-scoped keys instead of passing secrets directly as parameters.
+- Creating, updating, or reading artifacts for the current action or pack.
+- Running an AI/agent action that talks back to Attune through `attune-mcp` with only execution-scoped access.
+
+Use named permission sets only when the action intentionally needs API access beyond its own action/pack scope, such as reading another pack's artifact or key, or calling a curated set of RBAC-checked API tools for an AI agent. Keep named execution permission sets narrow and constrained; they are snapshotted onto the execution token and are the only API grants the execution token receives. If no permission refs are set, the worker omits `ATTUNE_API_TOKEN` entirely.
+
+## Complete Python action example
+
+This example combines the common action YAML options with a Python implementation that follows the same `stdin` JSON and stdout JSON pattern used by `packs.external/python_example/actions/hello.py` and `artifact_demo.py`.
+
+`actions/full_example.yaml`:
+
+```yaml
+ref: my_pack.full_example
+label: Full Python Example
+description: Demonstrates parameters, output, runtime selection, execution API access, and worker placement.
+enabled: true
+
+runner_type: python
+runtime_version: ">=3.12"
+entry_point: full_example.py
+
+parameter_delivery: stdin
+parameter_format: json
+output_format: json
+
+# Set this to true when the action launches `attune-mcp` or another
+# execution-local AI/MCP helper.
+accesses_mcp: false
+
+# Add this only when the action must call the Attune API for its own
+# pack/action-scoped keys or artifacts.
+default_execution_permission_set_refs:
+  - standard
+
+# Optional: require extra runtimes/tools on the same worker in addition to
+# the main Python runtime. Remove this block when not needed.
+required_worker_runtimes:
+  node: ">=20"
+
+# Optional: constrain placement to workers with matching labels/taints.
+worker_selector:
+  zone: us-east-1a
+worker_tolerations:
+  - key: gpu
+    operator: exists
+    effect: no_schedule
+worker_affinity:
+  preferred:
+    - weight: 50
+      preference:
+        match_labels:
+          disk: ssd
+
+parameters:
+  target_url:
+    type: string
+    description: URL to inspect.
+    required: true
+  timeout_seconds:
+    type: integer
+    description: HTTP timeout in seconds.
+    default: 10
+    minimum: 1
+    maximum: 60
+  dry_run:
+    type: boolean
+    description: Skip the outbound HTTP request and return planned work only.
+    default: false
+  write_summary_file:
+    type: boolean
+    description: Write a diagnostic JSON file under ATTUNE_ARTIFACTS_DIR.
+    default: true
+  api_key:
+    type: string
+    description: Optional API key or secret merged into parameters.
+    secret: true
+  metadata:
+    type: object
+    description: Optional caller-supplied metadata.
+    default: {}
+
+output:
+  action:
+    type: string
+    required: true
+  execution_id:
+    type: integer
+    required: true
+  status_code:
+    type: integer
+  dry_run:
+    type: boolean
+    required: true
+  api_token_present:
+    type: boolean
+    required: true
+  summary_file:
+    type: string
+  success:
+    type: boolean
+    required: true
+
+tags:
+  - python
+  - example
+  - api
+```
+
+The current pack-file loader reads the declared result schema from `output`. Some older examples use `output_schema`; prefer `output` for new pack files. Runtime selection, required worker runtimes, and placement fields are consumed by Attune before the process starts; the Python script only sees the resulting parameters, secrets, and `ATTUNE_*` environment variables.
+
+`actions/full_example.py`:
+
+```python
+#!/usr/bin/env python3
+"""Full Attune Python action example.
+
+The worker invokes this file with:
+- Parameters and permitted secrets as one JSON object on stdin.
+- Standard ATTUNE_* environment variables.
+- stdout captured as the action result because output_format is json.
+- stderr captured as execution diagnostics/logging.
+"""
+
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+
+def read_params() -> dict:
+    raw = sys.stdin.read()
+    if not raw.strip():
+        return {}
+    return json.loads(raw)
+
+
+def require_str(params: dict, name: str) -> str:
+    value = params.get(name)
+    if not isinstance(value, str) or not value:
+        raise ValueError(f"Missing required string parameter: {name}")
+    return value
+
+
+def as_bool(value, default=False) -> bool:
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in {"1", "true", "yes", "y", "on"}
+    return bool(value)
+
+
+def fetch_status(url: str, timeout: int, api_key: str | None) -> int:
+    headers = {"User-Agent": "attune-action/full-example"}
+    if api_key:
+        # Do not print this value. It came through stdin, not env vars.
+        headers["Authorization"] = f"Bearer {api_key}"
+
+    request = urllib.request.Request(url, headers=headers, method="GET")
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return int(response.status)
+    except urllib.error.HTTPError as error:
+        return int(error.code)
+
+
+def write_summary_file(artifacts_dir: str, execution_id: int, result: dict) -> str | None:
+    if not artifacts_dir:
+        return None
+
+    # This writes to the shared artifact volume path. Registering a formal
+    # artifact record requires an API call using ATTUNE_API_TOKEN.
+    relative_path = Path("examples") / str(execution_id) / "summary.json"
+    full_path = Path(artifacts_dir) / relative_path
+    full_path.parent.mkdir(parents=True, exist_ok=True)
+    full_path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    return str(relative_path)
+
+
+def main() -> int:
+    try:
+        params = read_params()
+
+        action_ref = os.environ.get("ATTUNE_ACTION", "")
+        pack_ref = os.environ.get("ATTUNE_PACK_REF", "")
+        execution_id = int(os.environ.get("ATTUNE_EXEC_ID", "0"))
+        api_url = os.environ.get("ATTUNE_API_URL", "")
+        api_token = os.environ.get("ATTUNE_API_TOKEN")
+        artifacts_dir = os.environ.get("ATTUNE_ARTIFACTS_DIR", "")
+        runtime_envs_dir = os.environ.get("ATTUNE_RUNTIME_ENVS_DIR", "")
+        rule_ref = os.environ.get("ATTUNE_RULE")
+        trigger_ref = os.environ.get("ATTUNE_TRIGGER")
+
+        target_url = require_str(params, "target_url")
+        timeout = int(params.get("timeout_seconds", 10))
+        dry_run = as_bool(params.get("dry_run"), default=False)
+        should_write_summary = as_bool(params.get("write_summary_file"), default=True)
+        api_key = params.get("api_key")
+        metadata = params.get("metadata") or {}
+
+        print(
+            f"Running {action_ref} execution={execution_id} pack={pack_ref} dry_run={dry_run}",
+            file=sys.stderr,
+        )
+
+        status_code = None if dry_run else fetch_status(target_url, timeout, api_key)
+
+        result = {
+            "action": action_ref,
+            "pack": pack_ref,
+            "execution_id": execution_id,
+            "target_url": target_url,
+            "status_code": status_code,
+            "dry_run": dry_run,
+            "api_url": api_url,
+            "api_token_present": bool(api_token),
+            "artifacts_dir_present": bool(artifacts_dir),
+            "runtime_envs_dir": runtime_envs_dir,
+            "rule": rule_ref,
+            "trigger": trigger_ref,
+            "metadata": metadata,
+            "success": True,
+        }
+
+        if should_write_summary:
+            result["summary_file"] = write_summary_file(
+                artifacts_dir, execution_id, result
+            )
+
+        # stdout must contain only the declared result when output_format is json.
+        print(json.dumps(result))
+        return 0
+
+    except Exception as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        print(json.dumps({"success": False, "error": str(error)}))
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+```
+
+The script intentionally sends diagnostics to stderr and the machine-readable result to stdout. It treats `ATTUNE_API_TOKEN` as optional: actions that require API access should fail with a clear error if it is absent, while actions that only need normal parameters can run without it.
 
 ## Worker runtime requirements
 

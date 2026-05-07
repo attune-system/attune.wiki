@@ -8,7 +8,7 @@ Attune is an event-driven automation and orchestration platform. Use this wiki a
 | --- | --- | --- |
 | New to Attune | [What is Attune?](What-is-Attune.md) | [Core Concepts](Core-Concepts.md), [Architecture](Architecture.md) |
 | A site admin | [Admin Quick Start](Admin-Quick-Start.md) | [Configuration](Configuration.md), [Permissions and RBAC](Permissions-and-RBAC.md), [Pack Administration](Pack-Administration.md) |
-| A pack developer | [Pack Developer Guide](Pack-Developer-Guide.md) | [Writing Actions](Writing-Actions.md), [Writing Sensors](Writing-Sensors.md), [Writing Workflows](Writing-Workflows.md) |
+| A pack developer | [Pack Developer Guide](Pack-Developer-Guide.md) | [Writing Actions](Writing-Actions.md), [Writing Sensors](Writing-Sensors.md), [Writing and Managing Rules](Writing-and-Managing-Rules.md), [Writing Workflows](Writing-Workflows.md) |
 | An SRE/operator | [Deployment Overview](Deployment-Overview.md) | [Docker Operations](Docker-Operations.md), [Kubernetes Operations](Kubernetes-Operations.md), [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md) |
 | An automation/API user | [CLI Reference](CLI-Reference.md) | [API Reference](API-Reference.md), [YAML Reference](YAML-Reference.md) |
 
@@ -36,6 +36,7 @@ Attune is an event-driven automation and orchestration platform. Use this wiki a
 - [Pack Developer Guide](Pack-Developer-Guide.md)
 - [Writing Actions](Writing-Actions.md)
 - [Writing Sensors](Writing-Sensors.md)
+- [Writing and Managing Rules](Writing-and-Managing-Rules.md)
 - [Writing Workflows](Writing-Workflows.md)
 - [Using Pack Actions in Workflows](Using-Pack-Actions-in-Workflows.md)
 - [Pack Testing and Release](Pack-Testing-and-Release.md)
@@ -72,6 +73,7 @@ Attune is an event-driven automation and orchestration platform. Use this wiki a
 | Install a pack from an index or Git repository | [Pack Administration](Pack-Administration.md) |
 | Write an action that accepts secrets safely | [Writing Actions](Writing-Actions.md) |
 | Write a sensor and emit events | [Writing Sensors](Writing-Sensors.md) |
+| Connect events to actions with rules | [Writing and Managing Rules](Writing-and-Managing-Rules.md) |
 | Build a workflow from actions in multiple packs | [Using Pack Actions in Workflows](Using-Pack-Actions-in-Workflows.md) |
 | Operate queues and retry failed work | [Queue Administration](Queue-Administration.md) |
 | Troubleshoot workers or RabbitMQ queues | [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md) |

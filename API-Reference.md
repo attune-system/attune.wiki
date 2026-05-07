@@ -65,7 +65,17 @@ Errors include an error message/code and appropriate HTTP status.
 
 ## OpenAPI
 
-The API serves Swagger UI at `/docs` and OpenAPI JSON at `/api-spec/openapi.json`. The Web UI client can be regenerated from the running API.
+This wiki stores a versioned snapshot of the API contract:
+
+- [openapi.json](openapi.json)
+
+The running API also serves Swagger UI at `/docs` and live OpenAPI JSON at `/api-spec/openapi.json`. Refresh the wiki snapshot from a running local API with:
+
+```bash
+curl -fsSL http://localhost:8080/api-spec/openapi.json -o wiki/openapi.json
+```
+
+The Web UI client can be regenerated from the running API.
 
 Do not hand-edit generated clients. Update API DTOs/routes and regenerate.
 

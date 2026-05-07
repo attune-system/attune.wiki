@@ -55,22 +55,31 @@ Do not duplicate action metadata inside the graph file.
 
 ## Tasks
 
-Tasks are action invocations. Define them under `tasks` as a list; each item has `name`. They can include:
+Tasks are action invocations. Define them under `tasks` as a list; each item has `name`.
 
-- `action`
-- `input`
-- `permission_set_refs`
-- `next`
-- `delay`
-- `retry`
-- `timeout`
-- `with_items`
-- `batch_size`
-- `concurrency`
-- `join`
-- worker placement overrides
+Canonical task fields:
+
+| Field | Meaning |
+| --- | --- |
+| `name` | Required unique task name within the workflow. Transition targets and `task.<name>` lookups use this value. |
+| `action` | Action ref to execute, such as `core.echo` or `my_pack.deploy`. Workflow actions are actions too, so this can target another workflow action. |
+| `input` | Flat JSON/YAML object passed as the child execution config. Values can use templates and pure `{{ ... }}` expressions preserve JSON types. |
+| `permission_set_refs` | Optional execution-token permission refs for this child execution. Use a string, array of strings, or template resolving to either. Omit it to use the target action defaults; use `standard` for action/pack-scoped key and artifact access. The singular alias `permission_set_ref` is also accepted. |
+| `next` | Ordered transition list evaluated when the task reaches a terminal result. Each transition can include `when`, `publish`, and `do`. |
+| `retry` | Retry policy for failed or timed-out child executions. Contains `count`, `delay`, `backoff`, optional `max_delay`, and optional `on_error`. `on_error` is parsed and preserved, but the current scheduler retries based on failed/timeout status and remaining retry count rather than evaluating `on_error`. |
+| `timeout` | Maximum runtime in seconds for the child execution. Timeout transitions can use `timed_out()`. |
+| `with_items` | Expression used for item expansion. Arrays expand into one child execution per element; non-array values are wrapped as a single item. |
+| `batch_size` | Optional positive batch size metadata for itemized tasks. It is parsed and preserved, but current dispatch behavior is controlled by `concurrency`, not batch grouping. |
+| `concurrency` | Maximum number of `with_items` children published at once. Defaults to serial execution when omitted. |
+| `join` | Join barrier count. The task waits for that many inbound predecessor completions before running. |
+| `worker_selector` | Optional worker-label selector override for the child execution. Omit to inherit the action default; use `{}` to clear. |
+| `worker_tolerations` | Optional worker taint toleration override. Omit to inherit the action default; use `[]` to clear. |
+| `worker_affinity` | Optional worker affinity or anti-affinity override. Omit to inherit the action default; use `{}` to clear. |
+| `__chart_meta__` | Visual-builder metadata such as canvas position. The backend preserves it but does not use it for execution behavior. |
 
 The UI model does not use task `type` or task-level `when`; conditions belong on transitions.
+
+Legacy fields `on_success`, `on_failure`, `on_complete`, `on_timeout`, `decision`, and task-level `publish` are parsed for older workflow files and normalized into `next`. New workflows should use `next` directly.
 
 ## Transitions
 
@@ -78,7 +87,7 @@ Use Orquesta-style `next` transitions:
 
 ```yaml
 next:
-  - when: "{{ succeeded() and result().code == 200 }}"
+  - when: "{{ result().code == 200 }}"
     publish:
       - deployment_id: "{{ result().deployment_id }}"
     do:
@@ -90,22 +99,60 @@ next:
 
 Omitting `when` makes the transition unconditional.
 
+Status helpers in `when` are classified by name. A condition containing `succeeded()`, `failed()`, or `timed_out()` is treated as that status transition, so avoid combining those helpers with extra predicates. For full custom evaluation, write the predicate without the status helper, such as `{{ result().code == 200 }}`.
+
 ## Expression namespaces
 
 Use canonical namespaces:
 
-| Namespace | Example |
-| --- | --- |
-| `parameters` | `{{ parameters.service }}` |
-| `workflow` | `{{ workflow.deployment_id }}` |
-| `task` | `{{ task.start.result }}` |
-| `config` | `{{ config.base_url }}` |
-| `keystore` | `{{ keystore.api_token }}` |
-| `item` | `{{ item.name }}` |
-| `index` | `{{ index }}` |
-| `system` | `{{ system.workflow_start }}` |
+| Namespace | Example | Meaning |
+| --- | --- | --- |
+| `parameters` | `{{ parameters.service }}` | Immutable workflow input parameters from the parent workflow action execution. Defaults from the workflow action parameter schema are applied before task rendering. |
+| `workflow` | `{{ workflow.deployment_id }}` | Mutable workflow-scoped variables. Initial values come from the graph file's `vars`; transition `publish` directives update this namespace and persist values to the workflow execution record. |
+| `task` | `{{ task.start.id }}` | Completed task results keyed by task name. `task.start` is the raw `execution.result` JSON for the completed `start` task. Nested properties are whatever that action returned, for example `task.fetch.data.items` if the `fetch` action result contains `{ "data": { "items": [...] } }`. |
+| `config` | `{{ config.base_url }}` | Read-only pack configuration namespace supported by the renderer. In the current workflow scheduler this namespace is not populated and resolves to `null`; when a renderer provides pack config, use normal object access such as `config.api.url` or bracket access for unusual key names. |
+| `keystore` | `{{ keystore.api_token }}` | Read-only decrypted key namespace supported by the renderer. In the current workflow scheduler this namespace is not populated and resolves to `null`; when a renderer provides key values, structured keys preserve JSON type and can be accessed with paths such as `keystore.db.password`. |
+| `item` | `{{ item.name }}` | Current element for a `with_items` child execution. Only available while rendering an itemized task. |
+| `index` | `{{ index }}` | Zero-based index for the current `with_items` item. Only available while rendering an itemized task. |
+| `system` | `{{ system.workflow_start }}` | System-provided workflow context values. Currently the supported property is `workflow_start`, the timestamp captured when the workflow context is created or rebuilt. |
 
 Aliases such as `vars`, `variables`, and `tasks` exist for compatibility, but new workflows should use canonical names.
+
+`result()` is the raw result JSON for the task whose transition is currently being evaluated. Use `result().field` for the just-completed task and `task.<task_name>.field` for a previously completed named task.
+
+## Template operators
+
+Workflow templates use the expression engine inside `{{ ... }}`. Supported operators:
+
+| Operator | Meaning |
+| --- | --- |
+| `or`, `and`, `not` | Boolean logic with short-circuiting for `and` and `or`. |
+| `==`, `!=` | Deep equality/inequality for JSON values. Integer/float cross-comparison is allowed, so `3 == 3.0` is true. |
+| `<`, `>`, `<=`, `>=` | Ordering for numbers and strings. |
+| `in` | Membership test: item in array, key in object, or substring in string. |
+| `+` | Numeric addition, string concatenation, or array concatenation. |
+| `-`, `*`, `/`, `%` | Numeric subtraction, multiplication, division, and modulo. Unary `-` negates numbers. |
+| `.field` | Object field access, such as `parameters.service`. |
+| `[index]` | Array index access. Negative indexes count from the end. |
+| `["key"]` | Object bracket access for keys that are not convenient dot identifiers. |
+| `(args)` | Function call syntax. |
+
+Truthiness is Python-like: `null`, `false`, `0`, `""`, `[]`, and `{}` are false; other values are true. There is no broad implicit type coercion in operators; use conversion functions when needed.
+
+## Template functions
+
+Built-in functions:
+
+| Category | Functions |
+| --- | --- |
+| Type conversion | `string(v)`, `number(v)`, `int(v)`, `bool(v)` |
+| Introspection | `type_of(v)`, `length(v)`, `keys(obj)`, `values(obj)` |
+| Math | `abs(n)`, `floor(n)`, `ceil(n)`, `round(n)`, `min(a, b)`, `max(a, b)`, `sum(arr)` |
+| String | `lower(s)`, `upper(s)`, `trim(s)`, `split(s, sep)`, `join(arr, sep)`, `replace(s, old, new)`, `starts_with(s, prefix)`, `ends_with(s, suffix)`, `match(pattern, s)` |
+| Collection | `contains(haystack, needle)`, `reversed(v)`, `sort(arr)`, `unique(arr)`, `flat(arr)`, `zip(a, b)`, `range(n)`, `range(start, end)`, `slice(v, start)`, `slice(v, start, end)`, `index_of(haystack, needle)`, `count(haystack, needle)`, `merge(obj_a, obj_b)`, `chunks(arr, size)` |
+| Workflow | `result()`, `succeeded()`, `failed()`, `timed_out()` |
+
+Workflow functions are evaluated relative to the just-completed task while processing its transitions. `succeeded()`, `failed()`, and `timed_out()` return booleans; `result()` returns the task result JSON or `null` if there is no current result.
 
 ## Type-preserving templates
 
@@ -138,7 +185,7 @@ Published values are persisted in `workflow_execution.variables` and available t
 
 ## with_items
 
-Use `with_items` to run a task over an array:
+Use `with_items` to run a task over a value, usually an array:
 
 ```yaml
 tasks:
@@ -151,7 +198,7 @@ tasks:
       index: "{{ index }}"
 ```
 
-All child execution rows are created up front. Only `concurrency` items are published initially; the executor publishes more as running items finish.
+Arrays create one child execution row per element. Non-array values are wrapped as a single item. All child execution rows are created up front. Only `concurrency` items are published initially; the executor publishes more as running items finish.
 
 ## Retries and timeouts
 
@@ -174,10 +221,13 @@ Transition on response:
 
 ```yaml
 next:
-  - when: "{{ succeeded() and result().response.approved == true }}"
+  - when: "{{ result().response.approved == true }}"
     do:
       - continue
-  - when: "{{ timed_out() or failed() }}"
+  - when: "{{ failed() }}"
+    do:
+      - stop
+  - when: "{{ timed_out() }}"
     do:
       - stop
 ```

@@ -21,6 +21,7 @@
 - [Pack Developer Guide](Pack-Developer-Guide.md)
 - [Writing Actions](Writing-Actions.md)
 - [Writing Sensors](Writing-Sensors.md)
+- [Writing and Managing Rules](Writing-and-Managing-Rules.md)
 - [Writing Workflows](Writing-Workflows.md)
 - [Using Pack Actions in Workflows](Using-Pack-Actions-in-Workflows.md)
 - [Pack Testing and Release](Pack-Testing-and-Release.md)

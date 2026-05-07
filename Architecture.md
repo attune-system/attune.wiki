@@ -9,11 +9,12 @@ Attune is a distributed service platform built around PostgreSQL/TimescaleDB, Ra
 | `attune-api` | REST API gateway, authentication, RBAC checks, pack management, and client interactions. |
 | `attune-executor` | Execution lifecycle, rule processing, scheduling, policy enforcement, workflow orchestration, and work queue dispatch. |
 | `attune-worker` | Executes actions in configured runtimes such as shell, Python, Node.js, or native binaries. |
-| `attune-agent` | Universal worker-agent binary injected into arbitrary containers; auto-detects runtimes and behaves like a worker. |
 | `attune-sensor` | Runs sensors and creates events. |
 | `attune-notifier` | Streams real-time notifications over authenticated WebSockets using PostgreSQL LISTEN/NOTIFY. |
 | Web UI | React/Vite application for users and admins. |
 | `attune-mcp` | Optional MCP server exposing curated Attune API tools to agents and harnesses. |
+
+`attune-agent` and `attune-sensor-agent` are not separate platform services. They are statically linked entrypoint binaries copied into arbitrary action-worker or sensor-worker containers. An action-worker container running `attune-agent` registers and behaves as an Attune worker; a sensor-worker container running `attune-sensor-agent` registers and behaves as an Attune sensor worker. This is how Docker Compose and Kubernetes support agent-based workers without building a custom Attune worker image for every runtime.
 
 ## Infrastructure
 

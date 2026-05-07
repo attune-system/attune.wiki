@@ -8,6 +8,9 @@ Packs are the unit of reuse in Attune. A good pack is self-contained, declarativ
 my_pack/
   pack.yaml
   README.md
+  requirements.txt        # Python pack dependencies, if needed
+  package.json            # Node.js pack dependencies, if needed
+  lib/                    # Optional Python modules added to PYTHONPATH
   permission_sets/
     executor.yaml
   actions/
@@ -26,6 +29,16 @@ my_pack/
     item_queue.yaml
   tests/
 ```
+
+Runtime-specific pack layout expectations:
+
+| Runtime | Standard layout | Dependency behavior |
+| --- | --- | --- |
+| Python | Put `.py` action/sensor entrypoints under `actions/` or `sensors/`. Put shared modules under pack-root `lib/` when you want them importable by actions/sensors. | Workers create a virtualenv under `runtime_envs_dir`; if pack-root `requirements.txt` exists, they install it with pip. `PYTHONPATH` is prepended with `{pack_dir}/lib`. |
+| Node.js | Put `.js` action/sensor entrypoints under `actions/` or `sensors/`. Keep package metadata at pack root. | If pack-root `package.json` exists, workers copy it into the external Node environment and run `npm install --prefix {env_dir}`. `NODE_PATH` points at `{env_dir}/node_modules`. |
+| Shell | Put `.sh` action entrypoints under `actions/`; write scripts for `/bin/bash`. Execute bits are useful for manual testing, but the worker invokes the script through the shell runtime. | The shell runtime does not create a pack dependency environment. If a shell action needs Python, Node.js, or another runtime available on the same worker, declare `required_worker_runtimes` on the action. |
+
+Dependency manifests are pack-level, not per-action. Runtime environments are created outside the pack directory so installed dependencies do not modify read-only pack files.
 
 ## Component loading order
 

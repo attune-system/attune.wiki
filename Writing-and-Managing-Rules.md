@@ -1,0 +1,237 @@
+# Writing and Managing Rules
+
+Rules connect events to action or workflow executions. A rule watches one trigger ref, optionally evaluates event conditions, renders action parameters, and creates an enforcement when it matches.
+
+## Rule lifecycle
+
+1. A sensor or execution emits an event for a trigger ref.
+2. The executor finds enabled rules whose `trigger_ref` matches the event. If the event is associated with a specific rule ID, the executor considers only that rule.
+3. Each matching rule evaluates its `conditions`.
+4. If conditions pass, Attune creates or reuses an enforcement for that rule/event pair.
+5. The enforcement is processed into an execution for the rule's `action_ref`.
+
+Rules created through the API are ad-hoc operational records. The current pack loader does not import `rules/*.yaml`, so treat rule YAML examples as authoring examples for API/UI/CLI payloads rather than pack-installed files.
+
+## Rule fields
+
+| Field | Meaning |
+| --- | --- |
+| `ref` | Unique rule ref, usually `<pack>.<rule_name>`. |
+| `pack_ref` | Pack that owns or groups the rule. Rule authorization checks use this pack context. |
+| `label` | Human-readable name. |
+| `description` | Optional operator-facing explanation. |
+| `trigger_ref` | Trigger/event type that activates the rule. |
+| `action_ref` | Action or workflow action to execute when the rule matches. |
+| `conditions` | Optional match criteria evaluated against the event. Empty object, empty array, or `null` means always match. |
+| `action_params` | Flat parameter object rendered into the enforcement/execution config. |
+| `trigger_params` | Optional trigger/sensor configuration data associated with the rule. The API validates it against the trigger schema and publishes rule-created/enabled messages so interested sensor components can react. |
+| `enabled` | Disabled rules are skipped. |
+| `is_adhoc` | True for API-created rules. |
+| `owner_identity` | Identity that registered the rule. Rule-triggered executions are attributed to this identity when available; system/legacy rules can fall back to the system identity. |
+
+## Basic rule example
+
+```yaml
+ref: incidents.page_on_critical
+pack_ref: incidents
+label: Page on Critical Incident
+description: Page the on-call team when a critical incident event arrives.
+trigger_ref: incidents.incident_created
+action_ref: pagerduty.create_incident
+enabled: true
+conditions:
+  expression: "{{ event.payload.severity == \"critical\" }}"
+action_params:
+  title: "{{ event.payload.title }}"
+  service: "{{ event.payload.service }}"
+  event_id: "{{ event.id }}"
+  trigger: "{{ event.trigger }}"
+  details: "{{ event.payload }}"
+trigger_params: {}
+```
+
+`action_params` is flat. Do not wrap action inputs in a `parameters` object.
+
+## Conditions
+
+Rules support three practical condition shapes.
+
+If an event has no payload, the executor currently treats it as a match before evaluating conditions. Design triggers to emit an object payload when rule conditions are important.
+
+### No conditions
+
+Use `{}`, `[]`, or `null` to match every event for the rule's `trigger_ref`.
+
+```yaml
+conditions: {}
+```
+
+### Expression condition
+
+Use an `expression` string for richer event logic. The expression can be wrapped in `{{ ... }}` or written bare. The condition context exposes `event`:
+
+| Path | Meaning |
+| --- | --- |
+| `event.id` | Event database ID. |
+| `event.trigger` | Trigger ref that emitted the event. |
+| `event.trigger_ref` | Alias for the trigger ref. |
+| `event.payload` | Event payload JSON. |
+| `event.created` | Event creation timestamp. |
+
+```yaml
+conditions:
+  expression: "{{ event.payload.severity == \"critical\" and event.payload.environment in [\"prod\", \"dr\"] }}"
+```
+
+Expression conditions use the same expression engine as workflows for operators and built-in functions, except workflow-status helpers such as `result()`, `succeeded()`, `failed()`, and `timed_out()` are not meaningful in event-rule conditions. See [Writing Workflows](Writing-Workflows.md#template-operators) for the operator and function reference.
+
+### Condition array
+
+Use an array for simple field comparisons. Field paths are relative to the event payload, not prefixed with `event.payload`.
+
+```yaml
+conditions:
+  - field: severity
+    operator: equals
+    value: critical
+  - field: metadata.region
+    operator: not_equals
+    value: dev
+```
+
+Supported operators:
+
+| Operator | Meaning |
+| --- | --- |
+| `equals` | JSON equality. |
+| `not_equals` | JSON inequality. |
+| `contains` | String containment; both the field value and expected value must be strings. |
+
+All array conditions must pass. Unknown operators evaluate to false.
+
+## Rendering action parameters
+
+`action_params` can use templates from the event, pack config, and system context.
+
+| Template | Meaning |
+| --- | --- |
+| `{{ event.payload.* }}` | Event payload fields. |
+| `{{ event.id }}` | Event database ID. |
+| `{{ event.trigger }}` | Trigger ref. |
+| `{{ event.created }}` | Event creation timestamp. |
+| `{{ pack.config.* }}` | Configuration values from the rule's pack. |
+| `{{ system.timestamp }}` | Render time timestamp. |
+| `{{ system.rule.id }}` | Rule database ID. |
+| `{{ system.rule.ref }}` | Rule ref. |
+
+Pure templates preserve JSON type:
+
+```yaml
+action_params:
+  payload: "{{ event.payload }}"
+  retry_count: "{{ event.payload.retry_count }}"
+```
+
+Mixed templates become strings:
+
+```yaml
+action_params:
+  message: "Incident {{ event.payload.id }} in {{ event.payload.service }}"
+```
+
+Missing template variables resolve to `null` for pure templates and an empty string inside mixed strings.
+
+## Creating and updating rules with the API
+
+Create a rule:
+
+```bash
+curl -sS -X POST "$ATTUNE_API_URL/api/v1/rules" \
+  -H "Authorization: Bearer $ATTUNE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ref": "incidents.page_on_critical",
+    "pack_ref": "incidents",
+    "label": "Page on Critical Incident",
+    "description": "Page on-call for critical incidents",
+    "trigger_ref": "incidents.incident_created",
+    "action_ref": "pagerduty.create_incident",
+    "conditions": {
+      "expression": "{{ event.payload.severity == \"critical\" }}"
+    },
+    "action_params": {
+      "title": "{{ event.payload.title }}",
+      "details": "{{ event.payload }}"
+    },
+    "trigger_params": {},
+    "enabled": true
+  }'
+```
+
+Update a rule:
+
+```bash
+curl -sS -X PUT "$ATTUNE_API_URL/api/v1/rules/incidents.page_on_critical" \
+  -H "Authorization: Bearer $ATTUNE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "enabled": false,
+    "conditions": {
+      "expression": "{{ event.payload.severity in [\"critical\", \"high\"] }}"
+    }
+  }'
+```
+
+Read and list rules:
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/v1/rules` | List rules. |
+| `GET /api/v1/rules/enabled` | List enabled rules. |
+| `GET /api/v1/rules/{ref}` | Get one rule by ref. |
+| `GET /api/v1/packs/{pack_ref}/rules` | List rules in a pack. |
+| `GET /api/v1/actions/{action_ref}/rules` | List rules that call an action. |
+| `GET /api/v1/triggers/{trigger_ref}/rules` | List rules for a trigger. |
+| `POST /api/v1/rules` | Create a rule. |
+| `PUT /api/v1/rules/{ref}` | Update a rule. |
+| `DELETE /api/v1/rules/{ref}` | Delete a rule. |
+| `POST /api/v1/rules/{ref}/enable` | Enable a rule. |
+| `POST /api/v1/rules/{ref}/disable` | Disable a rule. |
+
+Create/update validates referenced pack, action, and trigger refs. It also validates `action_params` against the action parameter schema and `trigger_params` against the trigger schema.
+
+## CLI operations
+
+The CLI has a rule command surface, but the REST API is the authoritative management interface for the current rule payload shape and paginated list responses. Prefer the API examples above or the web UI for creating, listing, and bulk-auditing rules. If you use CLI rule subcommands, verify behavior against your installed CLI version.
+
+## Permissions
+
+Rules use the `rules` RBAC resource in the permission model:
+
+| Grant | Allows |
+| --- | --- |
+| `rules:read` | View rules and rule details. |
+| `rules:create` | Create rules. |
+| `rules:update` | Update rule fields such as conditions, parameters, and enabled state. |
+| `rules:delete` | Delete rules. |
+
+The default `core.viewer` and `core.executor` permission sets include `rules:read`. `core.editor` includes `rules:read`, `rules:create`, and `rules:update`. `core.admin` includes full rule access.
+
+Current API write paths for create, update, and delete check the corresponding rule grants for access-token callers. Read endpoints require authentication and return rule metadata. Prefer `PUT /api/v1/rules/{ref}` with `"enabled": true/false` when changing enabled state as part of an RBAC-checked update flow.
+
+## Operational guidance
+
+- Keep rule refs stable; downstream executions and audits store rule refs.
+- Prefer expression conditions for non-trivial logic and array conditions for simple equality checks.
+- Keep `action_params` explicit and flat. The action receives only the rendered config, not the whole event unless you pass it.
+- Disable before making risky changes to high-volume rules.
+- Use trigger-specific list endpoints to see what will fire for a trigger before enabling a rule.
+- Include enough event context in action params for idempotency, such as event ID, source identifiers, and external object IDs.
+
+## Related
+
+- [Writing Sensors](Writing-Sensors.md)
+- [Writing Actions](Writing-Actions.md)
+- [Writing Workflows](Writing-Workflows.md)
+- [Permissions and RBAC](Permissions-and-RBAC.md)
+- [API Reference](API-Reference.md)

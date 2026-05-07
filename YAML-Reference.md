@@ -65,7 +65,9 @@ output:
     required: true
 ```
 
-## Rule
+## Rule API payload example
+
+The current pack loader does not import `rules/*.yaml`. Use this shape as an authoring reference for API/UI rule payloads, not as a pack-installed file.
 
 ```yaml
 ref: my_pack.on_item_seen
@@ -194,5 +196,6 @@ parameters:
 ## Related
 
 - [Writing Actions](Writing-Actions.md)
+- [Writing and Managing Rules](Writing-and-Managing-Rules.md)
 - [Writing Workflows](Writing-Workflows.md)
 - [Queue Administration](Queue-Administration.md)

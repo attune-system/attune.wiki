@@ -16,8 +16,15 @@ Use Attune when you need to:
 ## The basic event flow
 
 ```text
-Sensor -> Trigger -> Event -> Rule -> Enforcement -> Execution -> Worker -> Result
+Sensor process
+  -> emits an event for a trigger type
+  -> rule watches matching events
+  -> enforcement records the rule activation
+  -> action is executed with configured parameters
+  -> execution result is parsed from stdout when requested
 ```
+
+Sensors are processes that emit events for a particular trigger. A trigger is the event type and defines the expected payload schema. Rules watch for events, create enforcements, and conditionally cause actions to be executed with a configurable set of parameters. Executions generate results from the action's stdout stream; depending on the action's output format, Attune can keep stdout as text or parse it as structured data.
 
 For workflows, the parent execution is orchestrated by the executor and fan-outs into child executions:
 
