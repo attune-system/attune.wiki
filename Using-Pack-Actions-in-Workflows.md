@@ -1,0 +1,91 @@
+# Using Pack Actions in Workflows
+
+Workflows can call actions from any installed pack by full action ref. Cross-pack workflows are powerful, but they require explicit attention to dependencies, configuration, keys, artifacts, and execution permissions.
+
+## Call another pack's action
+
+```yaml
+tasks:
+  notify:
+    action: slack.post_message
+    input:
+      channel: "#deployments"
+      text: "Deployment {{ workflow.deployment_id }} completed"
+```
+
+The target pack must be installed/registered so the action ref exists in the database. Keep the action enabled for UI/API discoverability.
+
+## Configuration boundaries
+
+Workflow task templates do not automatically load another pack's config or keys. If a task action from another pack needs pack config or secrets, either:
+
+- Pass the needed values explicitly as task input.
+- Let the task action read its own pack-scoped keys through an execution token.
+- Use a named permission set that grants the intended cross-pack access.
+
+Do not rely on implicit access to another pack's secrets.
+
+## Permission refs on workflow tasks
+
+Task `permission_set_refs` override the target action default refs:
+
+```yaml
+tasks:
+  analyze:
+    action: ai_agent.run
+    permission_set_refs:
+      - standard
+      - ai_agent_limited
+    input:
+      prompt: "{{ parameters.prompt }}"
+```
+
+The field is rendered through workflow templates, so it can be dynamic:
+
+```yaml
+permission_set_refs: "{{ workflow.agent_permission_sets }}"
+```
+
+Allowed shapes are a string ref, an array of string refs, null/empty for no refs, or omitted to inherit action defaults.
+
+## What `standard` includes in workflow children
+
+For workflow task executions, `standard` includes:
+
+- The child task action's action/pack scope.
+- The containing workflow action's action/pack scope.
+
+This allows a workflow in one pack to pass its own pack-scoped keys/artifacts to a helper action in another pack without granting broad access.
+
+## Cross-pack artifacts
+
+Cross-pack writes are allowed only when the target pack is included in the token's standard access pack refs or a named permission set grants matching constrained artifact access.
+
+Use explicit artifact refs and private visibility when passing sensitive data between packs.
+
+## Dependency and version strategy
+
+Document external pack dependencies in your pack README and release notes. Prefer stable action refs and semver-compatible pack versions.
+
+When a workflow depends on another pack:
+
+- Verify the target pack is installed during deployment.
+- Validate the target action parameter schema.
+- Pin pack versions in controlled environments.
+- Add a smoke test that executes the cross-pack path.
+
+## AI agent workflows
+
+For AI agent tasks:
+
+1. Use a purpose-built agent action.
+2. Grant `standard` only if the agent needs workflow/action-scoped keys or artifacts.
+3. Add named permission sets for specific API tool access.
+4. Run the local `/opt/attune/agent/attune-mcp` over stdio inside the execution.
+5. Avoid passing full user tokens into the agent process.
+
+## Related
+
+- [Writing Workflows](Writing-Workflows.md)
+- [Permissions and RBAC](Permissions-and-RBAC.md)
+- [CLI Reference](CLI-Reference.md)

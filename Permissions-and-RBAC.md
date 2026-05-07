@@ -1,0 +1,101 @@
+# Permissions and RBAC
+
+Attune uses roles, permissions, constraints, and execution permission sets to control access. The safest pattern is to grant narrow, constrained access and delegate execution-scoped permissions only when an action truly needs to call back into Attune.
+
+## Permission model
+
+Permissions are expressed by resource and action, such as:
+
+```text
+packs:read
+packs:install
+actions:execute
+keys:decrypt
+artifacts:create
+queues:create
+audit_log:read
+```
+
+Permissions can be constrained by fields such as owner, pack ref, component ref, IDs, or visibility. For sensitive resources, broad unconstrained grants are intentionally not enough to access another owner's private data.
+
+## Packs
+
+Pack permissions include:
+
+- `packs:read`
+- `packs:create`
+- `packs:install`
+- `packs:configure`
+- `packs:delete`
+
+Cross-owner access to non-standard packs requires meaningful constrained grants. Standard packs are globally visible.
+
+## Keys
+
+Keys are scoped by owner type and owner ref. Identity-owned keys are visible/decryptable/mutable only by the owner unless a constrained `keys:*` grant matches the key scope. Broad unconstrained key grants do not reveal another identity's keys.
+
+## Artifacts
+
+Public artifacts are readable by authenticated identities with a matching artifact permission. Private artifacts require one of:
+
+- Ownership for identity-scoped artifacts.
+- `packs:read` or `packs:configure` on the derived pack for pack/action/sensor-scoped artifacts.
+- A constrained artifact permission matching the artifact.
+
+Execution tokens do not automatically get artifact access just because they exist.
+
+## Inquiries
+
+Inquiry assignment is enforced on the user-facing response endpoint. Only the assignee may respond. Tokens without a resolvable identity are rejected. An execution cannot respond to an inquiry that it created, or to an ancestor inquiry, with its own execution-scoped token.
+
+## Execution permission sets
+
+Execution-scoped API access is opt-in. An execution gets `ATTUNE_API_TOKEN` only when its snapped `permission_set_refs` are non-empty.
+
+Sources of execution permission refs:
+
+- Manual execution request override.
+- Action `default_execution_permission_set_refs`.
+- Workflow task `permission_set_refs`.
+- Queue/rule/workflow-created executions that snapshot target action defaults.
+- Retries preserve the original execution refs.
+
+Named refs load database permission sets. The reserved `standard` ref is always delegable because it is not a database permission set. Named-set delegation is accepted only when the caller's current effective grants cover every grant in the requested sets; the Web UI exposes assigned permission-set refs and lets `core.admin` users select any set.
+
+## Reserved `standard` ref
+
+`standard` is not a database permission set. It expands during authorization to narrowly scoped grants:
+
+- `keys:read` and `keys:decrypt` for pack/action-scoped keys owned by the executing action/pack.
+- `artifacts:read/create/update/delete` for pack/action-scoped artifacts owned by the executing action/pack.
+- For workflow child executions, the containing workflow action/pack is also included so a workflow can pass its own scoped credentials/artifacts to child task actions.
+
+Use `standard` for common action-local key/artifact access. Use named permission sets for broader or cross-system access.
+
+## AI agents and MCP
+
+AI/agent actions should prefer the execution-scoped `ATTUNE_API_TOKEN` and local `attune-mcp` binary. This lets the agent interact with Attune through a curated tool surface and only the permissions granted to that execution.
+
+Recommended pattern:
+
+```text
+Workflow task permission_set_refs: ["standard", "agent_limited_tools"]
+Worker env: ATTUNE_API_TOKEN + ATTUNE_API_URL
+Agent command: /opt/attune/agent/attune-mcp over stdio
+```
+
+Do not run AI agents with full user access unless the workflow intentionally delegates that level of authority.
+
+## Admin checklist
+
+- Give humans roles for what they need in the Web UI/CLI.
+- Use constrained grants for keys, artifacts, packs, and queues; restrict `audit_log:read` to trusted admins.
+- Prefer `standard` for execution-local key/artifact access.
+- Create named execution permission sets for explicit agent/API tool access.
+- Review audit logs for sensitive permission, key, artifact, and pack operations.
+
+## Related
+
+- [Authentication and Identity](Authentication-and-Identity.md)
+- [Writing Actions](Writing-Actions.md)
+- [Using Pack Actions in Workflows](Using-Pack-Actions-in-Workflows.md)
