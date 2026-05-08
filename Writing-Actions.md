@@ -2,7 +2,7 @@
 
 Actions are executable automation units. Each action has metadata YAML and an implementation file.
 
-![Action detail page showing metadata, parameters, token access, and quick actions](screenshots/Writing-Actions.png)
+![Action detail page showing metadata, action defaults, parameters, and quick actions](screenshots/Writing-Actions.png)
 
 ## Minimal action
 
@@ -459,6 +459,12 @@ worker_affinity:
 ```
 
 Manual executions and workflow tasks can override these fields.
+
+### Configuring defaults in the web UI
+
+The action detail page displays configured defaults inline within the **Action Information** panel — MCP access, default execution token access, worker selector, tolerations, and affinity are shown as read-only chips and badges. Click the **Configure** button (⚙ icon next to **Execute**) to open a modal where all action defaults can be edited, including structured editors for placement constraints.
+
+![Configure Action Defaults modal with worker placement editors](screenshots/Writing-Actions-Configure.png)
 
 ## Artifacts
 

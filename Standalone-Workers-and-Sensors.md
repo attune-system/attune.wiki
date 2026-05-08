@@ -188,12 +188,34 @@ environment:
   ATTUNE__WORKER__LABELS__attune_transport: api
 ```
 
-Actions or manual executions can then use `worker_selector` to target specific workers:
+Workers can also declare taints to repel workloads that don't explicitly tolerate them:
 
 ```yaml
-# In an action YAML
+environment:
+  ATTUNE__WORKER__TAINTS__dedicated: ml
+```
+
+Actions or manual executions can then use placement constraints to target specific workers:
+
+```yaml
+# In an action YAML — exact label match
 worker_selector:
   location: edge-site-nyc
+
+# Tolerate tainted workers
+worker_tolerations:
+  - key: dedicated
+    operator: equal
+    value: ml
+    effect: no_schedule
+
+# Soft preference for workers with specific labels
+worker_affinity:
+  preferred:
+    - weight: 80
+      preference:
+        match_labels:
+          gpu: "true"
 ```
 
 ```bash
@@ -201,7 +223,13 @@ worker_selector:
 attune action execute mypack.deploy \
   --param version=2.1 \
   --worker-selector '{"location": "edge-site-nyc"}'
+
+# With tolerations
+attune run mypack.train --param epochs=10 \
+  --worker-tolerations '[{"key":"dedicated","operator":"equal","value":"ml","effect":"no_schedule"}]'
 ```
+
+These placement fields can also be configured as action defaults in the web UI via the **Configure** button on the action detail page.
 
 ## Pack distribution lifecycle
 
