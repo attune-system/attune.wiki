@@ -2,6 +2,8 @@
 
 Attune is an event-driven automation and orchestration platform. It connects events to rules, rules to actions, and actions to workflows that can run across distributed workers with RBAC, secrets, artifacts, queues, and human-in-the-loop steps.
 
+![Attune dashboard summarizing packs, rules, actions, and executions](screenshots/What-is-Attune.png)
+
 ## What Attune is for
 
 Use Attune when you need to:
@@ -17,7 +19,7 @@ Use Attune when you need to:
 
 ```text
 Sensor process
-  -> emits an event for a trigger type
+  -> emits an event for a trigger
   -> rule watches matching events
   -> enforcement records the rule activation
   -> action is executed with configured parameters

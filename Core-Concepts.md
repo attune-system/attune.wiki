@@ -2,6 +2,8 @@
 
 This page defines the terms used throughout Attune.
 
+![Attune dashboard with primary domain objects and activity](screenshots/Core-Concepts.png)
+
 ## Packs
 
 A **pack** is the deployable unit for automation content. Packs can include actions, sensors, triggers, rules, runtimes, workflow definitions, work queues, configuration schema, tests, and documentation.
@@ -37,18 +39,6 @@ Actions can declare:
 - Worker placement constraints.
 - Artifact usage.
 
-## Sensors and triggers
-
-A **sensor** monitors an external condition and emits events for a **trigger** type. Trigger definitions describe the event payload schema. Rules consume events by trigger ref.
-
-## Events, rules, and enforcements
-
-An **event** is an immutable trigger occurrence.
-
-A **rule** maps events to actions or workflows. It can render action parameters from event data, pack config, and system values.
-
-An **enforcement** records that a rule fired and whether it was processed or disabled.
-
 ## Executions
 
 An **execution** is a single action or workflow run. Execution config is a flat JSON object of parameters; do not wrap parameters under a `parameters` key.
@@ -65,6 +55,18 @@ actions/workflows/deploy.workflow.yaml
 ```
 
 Tasks are action invocations. Transitions live in `next` arrays with optional `when`, `publish`, and `do` fields.
+
+## Sensors and triggers
+
+A **sensor** monitors an external condition and emits events for a **trigger** type. Trigger definitions describe the event payload schema. Rules consume events by trigger ref.
+
+## Events, rules, and enforcements
+
+An **event** is an immutable trigger occurrence.
+
+A **rule** maps events to actions or workflows. It can render action parameters from event data, pack config, and system values.
+
+An **enforcement** records that a rule fired and whether it was processed or disabled.
 
 ## Inquiries
 

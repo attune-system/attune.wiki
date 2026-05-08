@@ -2,6 +2,8 @@
 
 Rules connect events to action or workflow executions. A rule watches one trigger ref, optionally evaluates event conditions, renders action parameters, and creates an enforcement when it matches.
 
+![Rule editor showing trigger and action parameter mapping](screenshots/Writing-and-Managing-Rules.png)
+
 ## Rule lifecycle
 
 1. A sensor or execution emits an event for a trigger ref.

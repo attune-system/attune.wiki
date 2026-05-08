@@ -2,6 +2,8 @@
 
 Sensors monitor external systems or internal schedules and emit Attune events. Rules consume those events and request executions.
 
+![Sensor detail page showing ref, pack, entrypoint, and status](screenshots/Writing-Sensors.png)
+
 ## Sensor files
 
 Typical pack layout:

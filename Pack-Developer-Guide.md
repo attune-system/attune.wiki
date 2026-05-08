@@ -2,6 +2,8 @@
 
 Packs are the unit of reuse in Attune. A good pack is self-contained, declarative, testable, and explicit about its runtime, configuration, permissions, and operational behavior.
 
+![Pack detail page showing metadata, components, and dependencies](screenshots/Pack-Developer-Guide.png)
+
 ## Pack layout
 
 ```text

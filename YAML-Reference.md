@@ -2,6 +2,8 @@
 
 This page provides compact examples of common Attune YAML files.
 
+![Workflow builder raw YAML view showing action YAML and workflow YAML](screenshots/YAML-Reference.png)
+
 ## Pack manifest
 
 ```yaml

@@ -2,6 +2,8 @@
 
 Runtime environments isolate per-pack dependencies from pack files and from other packs.
 
+![Runtimes and workers page showing worker capacity and supported runtimes](screenshots/Runtime-Environments.png)
+
 ## Runtime definitions
 
 Runtime YAML files live under `runtimes/*.yaml`. Runtime refs usually look like:

@@ -2,12 +2,14 @@
 
 Attune is an event-driven automation and orchestration platform. Use this wiki as the operational manual for installing, administering, extending, and operating Attune.
 
+![Attune web client dashboard](screenshots/Home.png)
+
 ## Start here
 
 | If you are... | Start with | Then read |
 | --- | --- | --- |
 | New to Attune | [What is Attune?](What-is-Attune.md) | [Core Concepts](Core-Concepts.md), [Architecture](Architecture.md) |
-| A site admin | [Admin Quick Start](Admin-Quick-Start.md) | [Configuration](Configuration.md), [Permissions and RBAC](Permissions-and-RBAC.md), [Pack Administration](Pack-Administration.md) |
+| A site admin | [Admin Quick Start](Admin-Quick-Start.md) | [Configuration](Configuration.md), [SSO Configuration](SSO-Configuration.md), [Permissions and RBAC](Permissions-and-RBAC.md), [Pack Administration](Pack-Administration.md) |
 | A pack developer | [Pack Developer Guide](Pack-Developer-Guide.md) | [Writing Actions](Writing-Actions.md), [Writing Sensors](Writing-Sensors.md), [Writing and Managing Rules](Writing-and-Managing-Rules.md), [Writing Workflows](Writing-Workflows.md) |
 | An SRE/operator | [Deployment Overview](Deployment-Overview.md) | [Docker Operations](Docker-Operations.md), [Kubernetes Operations](Kubernetes-Operations.md), [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md) |
 | An automation/API user | [CLI Reference](CLI-Reference.md) | [API Reference](API-Reference.md), [YAML Reference](YAML-Reference.md) |
@@ -25,6 +27,7 @@ Attune is an event-driven automation and orchestration platform. Use this wiki a
 - [Admin Quick Start](Admin-Quick-Start.md)
 - [Configuration](Configuration.md)
 - [Authentication and Identity](Authentication-and-Identity.md)
+- [SSO Configuration](SSO-Configuration.md)
 - [Permissions and RBAC](Permissions-and-RBAC.md)
 - [Pack Administration](Pack-Administration.md)
 - [Queue Administration](Queue-Administration.md)
@@ -68,7 +71,7 @@ Attune is an event-driven automation and orchestration platform. Use this wiki a
 | --- | --- |
 | Start a local Docker environment | [Admin Quick Start](Admin-Quick-Start.md) |
 | Configure production secrets | [Configuration](Configuration.md) |
-| Add users or identity providers | [Authentication and Identity](Authentication-and-Identity.md) |
+| Add users or identity providers | [Authentication and Identity](Authentication-and-Identity.md), [SSO Configuration](SSO-Configuration.md) |
 | Grant access to users or agents | [Permissions and RBAC](Permissions-and-RBAC.md) |
 | Install a pack from an index or Git repository | [Pack Administration](Pack-Administration.md) |
 | Write an action that accepts secrets safely | [Writing Actions](Writing-Actions.md) |

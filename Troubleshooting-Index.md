@@ -2,6 +2,8 @@
 
 Use this symptom index to find the right manual page quickly.
 
+![Audit log used as an operational troubleshooting surface](screenshots/Troubleshooting-Index.png)
+
 | Symptom | Start here |
 | --- | --- |
 | Cannot log in | [Authentication and Identity](Authentication-and-Identity.md) |

@@ -10,6 +10,7 @@
 - [Admin Quick Start](Admin-Quick-Start.md)
 - [Configuration](Configuration.md)
 - [Authentication and Identity](Authentication-and-Identity.md)
+- [SSO Configuration](SSO-Configuration.md)
 - [Permissions and RBAC](Permissions-and-RBAC.md)
 - [Pack Administration](Pack-Administration.md)
 - [Queue Administration](Queue-Administration.md)

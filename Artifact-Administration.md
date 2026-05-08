@@ -2,6 +2,8 @@
 
 Artifacts are versioned outputs associated with executions or reusable pack/action scopes. They can represent files, logs, progress, URLs, or structured data.
 
+![Artifact list with filters, visibility, scope, owner, and download actions](screenshots/Artifact-Administration.png)
+
 ## Artifact types
 
 Common categories:

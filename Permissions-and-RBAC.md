@@ -2,6 +2,8 @@
 
 Attune uses roles, permissions, constraints, and execution permission sets to control access. The safest pattern is to grant narrow, constrained access and delegate execution-scoped permissions only when an action truly needs to call back into Attune.
 
+![Access control permission sets view with pack-scoped grants](screenshots/Permissions-and-RBAC.png)
+
 ## Permission model
 
 Permissions are expressed by resource and action, such as:

@@ -2,6 +2,8 @@
 
 Workflows compose actions into a graph with transitions, publish directives, retries, concurrency, and human-in-the-loop inquiries.
 
+![Workflow builder visual graph with action palette and transitions](screenshots/Writing-Workflows.png)
+
 ## File model
 
 Workflow actions use companion files:

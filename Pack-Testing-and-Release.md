@@ -2,6 +2,8 @@
 
 Pack testing should prove that metadata loads, dependencies install, actions/sensors run, and workflows behave correctly before the pack is installed in a shared Attune environment.
 
+![Installed pack detail page used to verify release metadata and components](screenshots/Pack-Testing-and-Release.png)
+
 ## Local development paths
 
 Use regular pack directories for versioned content and development bind mounts for fast iteration:

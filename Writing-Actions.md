@@ -2,6 +2,8 @@
 
 Actions are executable automation units. Each action has metadata YAML and an implementation file.
 
+![Action detail page showing metadata, parameters, token access, and quick actions](screenshots/Writing-Actions.png)
+
 ## Minimal action
 
 `actions/echo.yaml`:

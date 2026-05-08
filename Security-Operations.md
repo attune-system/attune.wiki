@@ -2,6 +2,8 @@
 
 Security operations cover secrets, identity, RBAC, audit logs, pack trust, network exposure, and execution-scoped delegation.
 
+![Audit log with security and lifecycle event filters](screenshots/Security-Operations.png)
+
 ## Secrets
 
 Production must use non-default:

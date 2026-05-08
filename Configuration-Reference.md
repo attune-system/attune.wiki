@@ -50,6 +50,8 @@ ATTUNE__AGENT__BINARY_DIR=/opt/attune/agent
 
 Some legacy environment names may be supported by specific binaries, but new deployments should prefer the `ATTUNE__...` nested format.
 
+See [SSO Configuration](SSO-Configuration.md) for `security.oidc`, `security.ldap`, and `security.login_page` examples for Docker Compose and Kubernetes.
+
 ## Production required settings
 
 - Strong JWT secret.

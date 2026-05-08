@@ -70,6 +70,8 @@ Local username/password auth is available when authentication is enabled; `secur
 
 The login page can show or hide local, OIDC, and LDAP methods through `security.login_page`.
 
+For complete Docker Compose and Kubernetes examples, see [SSO Configuration](SSO-Configuration.md).
+
 ## Database configuration
 
 Attune relies on PostgreSQL `search_path`. Do not hardcode schema-qualified table names in application queries. Production should explicitly configure the intended schema and run migrations before starting app services.

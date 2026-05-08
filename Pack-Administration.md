@@ -2,6 +2,8 @@
 
 Packs are the main way Attune distributes automation content. Admins install, update, and remove packs through the Web UI, CLI, or API. Pack configuration values are edited through the Web UI or API.
 
+![Pack management page listing installed packs](screenshots/Pack-Administration.png)
+
 ## Pack sources
 
 Attune supports:

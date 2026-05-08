@@ -2,6 +2,8 @@
 
 Use this page to bring up a local Attune environment and perform the first administrative checks.
 
+![Attune dashboard showing first-check system status](screenshots/Admin-Quick-Start.png)
+
 ## Start Docker Compose
 
 From the repository root:

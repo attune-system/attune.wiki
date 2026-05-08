@@ -2,6 +2,8 @@
 
 Workflows can call actions from any installed pack by full action ref. Cross-pack workflows are powerful, but they require explicit attention to dependencies, configuration, keys, artifacts, and execution permissions.
 
+![Workflow builder showing actions from installed packs in a workflow graph](screenshots/Using-Pack-Actions-in-Workflows.png)
+
 ## Call another pack's action
 
 ```yaml

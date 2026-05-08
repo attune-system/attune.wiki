@@ -2,6 +2,8 @@
 
 This page collects common administrative tasks for identities, teams, and day-to-day operations.
 
+![Access control identity list for user and automation account operations](screenshots/User-and-Team-Operations.png)
+
 ## Identity sources
 
 Attune can use:
