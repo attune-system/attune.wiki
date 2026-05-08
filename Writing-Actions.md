@@ -27,6 +27,8 @@ output:
     type: string
 ```
 
+This is the minimum deployable shape for a normal action: `ref`, `label`, `runner_type`, `entry_point`, parameter delivery/output settings, and flat schemas.
+
 `actions/echo.sh`:
 
 ```bash
@@ -135,6 +137,53 @@ Use `standard` when the action needs to call the Attune API for resources that b
 - Running an AI/agent action that talks back to Attune through `attune-mcp` with only execution-scoped access.
 
 Use named permission sets only when the action intentionally needs API access beyond its own action/pack scope, such as reading another pack's artifact or key, or calling a curated set of RBAC-checked API tools for an AI agent. Keep named execution permission sets narrow and constrained; they are snapshotted onto the execution token and are the only API grants the execution token receives. If no permission refs are set, the worker omits `ATTUNE_API_TOKEN` entirely.
+
+Agent-style action metadata usually combines `accesses_mcp` with explicit execution permission refs:
+
+```yaml
+ref: my_pack.agent_triage
+label: Agent Triage
+description: Run a constrained AI agent with execution-local MCP access.
+enabled: true
+runner_type: shell
+entry_point: agent_triage.sh
+parameter_delivery: stdin
+parameter_format: json
+output_format: json
+accesses_mcp: true
+default_execution_permission_set_refs:
+  - standard
+  - my_pack.agent_limited_tools
+parameters:
+  incident_id:
+    type: string
+    required: true
+  prompt:
+    type: string
+    required: true
+output:
+  summary:
+    type: string
+  actions_taken:
+    type: array
+```
+
+Workflow actions are also action metadata, but they omit `runner_type` and point to a graph file:
+
+```yaml
+ref: my_pack.deploy
+label: Deploy
+description: Deploy an application through a workflow graph.
+enabled: true
+workflow_file: workflows/deploy.workflow.yaml
+parameters:
+  service:
+    type: string
+    required: true
+output:
+  status:
+    type: string
+```
 
 ## Complete Python action example
 

@@ -7,7 +7,7 @@ Attune can run with Docker Compose for local/single-host deployments or with Hel
 - PostgreSQL 16+ with TimescaleDB 2.17+.
 - RabbitMQ 3.12+.
 - Redis 7+ is optional; Docker Compose and Helm include it by default, while production config can point at an external Redis or omit it.
-- Shared storage for packs, artifacts, and runtime environments. Docker Compose also uses an `agent_bin` volume; Kubernetes agent pools copy agent binaries into pod-local `emptyDir` volumes with an init container.
+- Shared storage for packs, artifacts, and runtime environments. Docker Compose also uses an `agent_bin` volume; Kubernetes agent pools copy agent binaries into pod-local `emptyDir` volumes with an init container. Shared storage is optional for workers and sensors — they can operate in [standalone mode](Standalone-Workers-and-Sensors.md) using HTTP-based transport.
 - TLS termination and trusted network routing for API/Web UI/notifier.
 
 ## Service deployment order

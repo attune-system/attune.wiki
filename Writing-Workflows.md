@@ -55,6 +55,13 @@ output_map:
 
 Do not duplicate action metadata inside the graph file.
 
+The deployable workflow pair is:
+
+1. `actions/<name>.yaml`: action-level metadata (`ref`, `label`, `parameters`, `output`, `tags`, `workflow_file`).
+2. `actions/workflows/<name>.workflow.yaml`: graph-only metadata (`version`, `vars`, `tasks`, `output_map`).
+
+Multiple action YAML files may reference the same workflow graph when they need different labels, parameter schemas, defaults, or token access policies.
+
 ## Tasks
 
 Tasks are action invocations. Define them under `tasks` as a list; each item has `name`.

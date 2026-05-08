@@ -16,6 +16,59 @@ core.nodejs
 
 A runtime with an empty execution config is native: the entrypoint is executed directly. A runtime with interpreter config runs the entrypoint through that interpreter.
 
+Native runtime example:
+
+```yaml
+ref: my_pack.native
+name: Native
+aliases: [native, builtin, standalone]
+description: Execute compiled binaries directly without an interpreter.
+distributions:
+  verification:
+    always_available: true
+    check_required: false
+installation:
+  build_required: false
+  system_native: true
+execution_config: {}
+```
+
+Interpreter runtime example:
+
+```yaml
+ref: my_pack.python
+name: Python
+aliases: [python, python3]
+description: Python runtime with isolated per-pack virtual environments.
+distributions:
+  verification:
+    commands:
+      - binary: python3
+        args: ["--version"]
+        exit_code: 0
+        pattern: "Python 3\\."
+        priority: 1
+  min_version: "3.10"
+  recommended_version: "3.12"
+execution_config:
+  interpreter:
+    binary: python3
+    args: ["-u"]
+    file_extension: ".py"
+  environment:
+    env_type: virtualenv
+    create_command: [python3, -m, venv, --copies, "{env_dir}"]
+    interpreter_path: "{env_dir}/bin/python3"
+  dependencies:
+    manifest_file: requirements.txt
+    install_command: ["{interpreter}", -m, pip, install, -r, "{manifest_path}"]
+  env_vars:
+    PYTHONPATH:
+      operation: prepend
+      value: "{pack_dir}/lib"
+      separator: ":"
+```
+
 ## Runtime versions
 
 Actions and sensors can declare constraints:
@@ -25,6 +78,55 @@ runtime_version: ">=3.12,<4.0"
 ```
 
 A bare version such as `3.12` is treated as a compatible minor constraint. Standard workers verify registered runtime versions at startup; executions and sensors select the highest locally available compatible version.
+
+Runtime definitions can include version-specific entries. The worker verifies each version and marks it available before the scheduler can select it:
+
+```yaml
+versions:
+  - version: "3.11"
+    distributions:
+      verification:
+        commands:
+          - binary: python3.11
+            args: ["--version"]
+            exit_code: 0
+            pattern: "Python 3\\.11\\."
+            priority: 1
+    execution_config:
+      interpreter:
+        binary: python3.11
+        args: ["-u"]
+        file_extension: ".py"
+      environment:
+        env_type: virtualenv
+        create_command: [python3.11, -m, venv, --copies, "{env_dir}"]
+        interpreter_path: "{env_dir}/bin/python3.11"
+      dependencies:
+        manifest_file: requirements.txt
+        install_command: ["{interpreter}", -m, pip, install, -r, "{manifest_path}"]
+  - version: "3.12"
+    is_default: true
+    distributions:
+      verification:
+        commands:
+          - binary: python3.12
+            args: ["--version"]
+            exit_code: 0
+            pattern: "Python 3\\.12\\."
+            priority: 1
+    execution_config:
+      interpreter:
+        binary: python3.12
+        args: ["-u"]
+        file_extension: ".py"
+      environment:
+        env_type: virtualenv
+        create_command: [python3.12, -m, venv, --copies, "{env_dir}"]
+        interpreter_path: "{env_dir}/bin/python3.12"
+      dependencies:
+        manifest_file: requirements.txt
+        install_command: ["{interpreter}", -m, pip, install, -r, "{manifest_path}"]
+```
 
 ## Environment location
 

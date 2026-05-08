@@ -58,6 +58,33 @@ The parser rejects unknown top-level fields, so keep queue metadata limited to t
 
 ### Complete queue definition example
 
+Minimal single-item queue:
+
+```yaml
+ref: orders.incoming
+label: Incoming Orders
+dispatch_action: orders.process_order
+batch_mode: single
+item_schema:
+  order_id:
+    type: string
+    required: true
+  total_cents:
+    type: integer
+    required: true
+action_params:
+  order: "{{ item }}"
+  queue_item: "{{ queue_item }}"
+config:
+  dispatch:
+    concurrency:
+      source: literal
+      value: 2
+    retry_limit: 1
+```
+
+Full batch queue with coalescing:
+
 ```yaml
 ref: orders.incoming
 label: Incoming Orders
@@ -111,6 +138,23 @@ config:
       across_priorities: false
   ack_contract:
     version: 1
+```
+
+Tunables can come from literals, pack config, or the key store:
+
+```yaml
+config:
+  dispatch:
+    concurrency:
+      source: pack_config
+      path: queues.orders.concurrency
+      fallback: 2
+    batch_size:
+      source: keystore
+      key_ref: orders.dispatch_limits
+      path: batch_size
+      fallback: 10
+    retry_limit: 3
 ```
 
 Use `batch_mode: single` when each queue item should become its own execution. In single mode, `action_params` can use:

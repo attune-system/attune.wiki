@@ -47,10 +47,28 @@ Dependency manifests are pack-level, not per-action. Runtime environments are cr
 Attune loads pack components in dependency order:
 
 ```text
-permission sets -> runtimes -> triggers -> actions and workflow definitions -> work queues -> sensors
+permission sets -> runtimes -> triggers -> actions and workflow definitions -> work queues -> rules -> sensors
 ```
 
-This allows actions to reference runtimes, queues to reference actions, and sensors to emit known trigger refs. Rules are managed through the API, CLI, or UI; the current pack loader does not import `rules/*.yaml`.
+This allows actions to reference runtimes, queues to reference actions, rules to reference triggers/actions, and sensors to emit known trigger refs.
+
+## Deployable metadata files
+
+The pack loader deploys these metadata files from an installed pack:
+
+| Metadata | Location | Notes |
+| --- | --- | --- |
+| Pack manifest | `pack.yaml` | Pack identity, config schema/defaults, tags, runtime deps, test metadata, and arbitrary `meta`. |
+| Permission sets | `permission_sets/*.yaml` | Pack-scoped named grants that can be assigned to roles/users or delegated to executions. |
+| Runtimes | `runtimes/*.yaml` | Runtime definitions, aliases, execution config, and optional version-specific configs. |
+| Triggers | `triggers/*.yaml` | Event type/config schemas and emitted payload schemas. |
+| Actions | `actions/*.yaml` | Action metadata, parameters, output schema, runtime selection, token refs, and worker placement. |
+| Workflow graphs | `actions/workflows/*.workflow.yaml` | Graph-only workflow definitions referenced by action YAML through `workflow_file`. |
+| Work queues | `queues/*.yaml` | Pack-owned queue definitions, item schema, dispatch action, parameter templates, and dispatch tuning. |
+| Rules | `rules/*.yaml` | Pack-owned trigger-to-action mappings, conditions, trigger parameters, and action parameter templates. |
+| Sensors | `sensors/*.yaml` | Sensor metadata, runtime selection, config schema, and emitted trigger refs. |
+
+Pack-loaded rules are declarative and non-ad-hoc. API/UI-created rules remain ad-hoc and are preserved separately. Keys, identities, role assignments, and pack configuration values are environment data; document them in the pack README or install guide rather than committing secrets or environment-specific assignments to the pack.
 
 ## Pack manifest
 
@@ -62,9 +80,39 @@ label: My Pack
 description: Example automation pack
 version: 0.1.0
 enabled: true
+author: Automation Team
+email: automation@example.com
+tags:
+  - examples
+  - remediation
+
+conf_schema:
+  base_url:
+    type: string
+    description: Base URL for the external service.
+    required: true
+  default_timeout_seconds:
+    type: integer
+    default: 30
+    minimum: 1
+    maximum: 300
+
+config:
+  default_timeout_seconds: 30
+
+runtime_deps:
+  - python
+  - shell
+
+meta:
+  repository_url: https://git.example.com/automation/my_pack
+  documentation_url: https://docs.example.com/my_pack
+  category: operations
 ```
 
 Use lowercase stable refs. Changing refs breaks action, workflow, key, artifact, rule, and queue references.
+
+`conf_schema` uses the same flat schema format as action parameters and trigger payloads. Put non-secret defaults in `config`; create keys separately for credentials.
 
 ## Configuration and secrets
 

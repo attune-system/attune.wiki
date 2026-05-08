@@ -90,9 +90,39 @@ attune action execute core.echo --param message=hello --watch
 attune execution list
 attune execution show <id>
 attune execution watch <id>
+attune execution rerun <id>
+attune execution rerun <id> --watch
 ```
 
 Use `--watch` where available to follow long-running executions.
+
+### Top-level `run` shortcut
+
+`attune run` is an alias for `attune action execute`:
+
+```bash
+attune run core.echo --param message=hello --watch
+```
+
+### Worker placement overrides
+
+Constrain execution to specific workers at run time:
+
+```bash
+# Target workers with specific labels
+attune action execute my_pack.train --param epochs=10 \
+  --worker-selector '{"pool": "gpu"}'
+
+# Add taint tolerations
+attune run my_pack.heavy_job --param input=data.csv \
+  --worker-tolerations '[{"key":"dedicated","operator":"equal","value":"ml","effect":"no_schedule"}]'
+
+# Affinity preferences
+attune action execute my_pack.deploy --param env=prod \
+  --worker-affinity '{"preferred":[{"weight":100,"selector":{"zone":"us-east-1"}}]}'
+```
+
+These flags are also available on `attune execution rerun`. Omitting a flag inherits the action's default placement; passing an empty object (`'{}'`) or array (`'[]'`) explicitly clears it for that execution.
 
 ## Workflows
 

@@ -18,6 +18,8 @@ The trigger defines payload shape. The sensor implementation emits payloads matc
 
 ## Trigger definition
 
+Triggers are deployable metadata under `triggers/*.yaml`. A minimal payload-only trigger looks like this:
+
 ```yaml
 ref: my_pack.ticket_created
 label: Ticket Created
@@ -32,7 +34,42 @@ output:
 
 Use flat schema format.
 
+A configurable trigger declares `parameters` for each trigger instance and `output` for the event payload emitted by the sensor:
+
+```yaml
+ref: my_pack.ticket_poll
+label: Ticket Poll
+description: Periodic ticket polling trigger.
+enabled: true
+parameters:
+  query:
+    type: string
+    description: Search query to poll.
+    required: true
+  interval_seconds:
+    type: integer
+    description: Polling interval for this rule/trigger instance.
+    default: 60
+    minimum: 5
+output:
+  ticket_id:
+    type: string
+    required: true
+  status:
+    type: string
+  priority:
+    type: string
+  source:
+    type: string
+    default: ticket-system
+tags:
+  - tickets
+  - polling
+```
+
 ## Sensor metadata
+
+Sensors are deployable metadata under `sensors/*.yaml`. Use `trigger_type` for one emitted trigger or `trigger_types` for several.
 
 ```yaml
 ref: my_pack.ticket_poller
@@ -40,12 +77,46 @@ label: Ticket Poller
 description: Polls the ticket API
 enabled: true
 runner_type: python
+runtime_version: ">=3.12"
 entry_point: ticket_poller.py
-trigger_types:
-  - my_pack.ticket_created
+trigger_type: my_pack.ticket_created
+parameters:
+  check_interval_seconds:
+    type: integer
+    default: 30
+    minimum: 1
+config:
+  page_size: 100
 ```
 
 Native sensors can use compiled binaries. Python/Node/shell sensors use runtime definitions and runtime environments like actions.
+
+Multi-trigger native sensor example:
+
+```yaml
+ref: my_pack.ticket_sensor
+label: Ticket Sensor
+description: Emits ticket lifecycle events from a compiled sensor binary.
+enabled: true
+runner_type: native
+entry_point: my-pack-ticket-sensor
+trigger_types:
+  - my_pack.ticket_created
+  - my_pack.ticket_updated
+  - my_pack.ticket_closed
+parameters:
+  check_interval_seconds:
+    type: integer
+    default: 10
+    minimum: 1
+poll_interval: 10
+tags:
+  - tickets
+  - native
+meta:
+  owner: sre
+  external_system: ticket-system
+```
 
 ## Event payloads
 

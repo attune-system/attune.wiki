@@ -64,6 +64,71 @@ Sources of execution permission refs:
 
 Named refs load database permission sets. The reserved `standard` ref is always delegable because it is not a database permission set. Named-set delegation is accepted only when the caller's current effective grants cover every grant in the requested sets; the Web UI exposes assigned permission-set refs and lets `core.admin` users select any set.
 
+## Deployable permission set YAML
+
+Pack-owned permission sets live under `permission_sets/*.yaml` and are loaded before other pack metadata. A broad administrative set looks like this:
+
+```yaml
+ref: my_pack.admin
+label: My Pack Admin
+description: Full administrative access to this pack's components.
+grants:
+  - resource: packs
+    actions: [read, configure, delete]
+    constraints:
+      pack_refs: [my_pack]
+  - resource: actions
+    actions: [read, create, update, delete, execute]
+    constraints:
+      pack_refs: [my_pack]
+  - resource: rules
+    actions: [read, create, update, delete]
+    constraints:
+      pack_refs: [my_pack]
+  - resource: triggers
+    actions: [read, create, update, delete]
+    constraints:
+      pack_refs: [my_pack]
+  - resource: queues
+    actions: [read, create, update, delete]
+    constraints:
+      pack_refs: [my_pack]
+```
+
+For execution-scoped delegation, prefer a narrow set with explicit constraints:
+
+```yaml
+ref: my_pack.agent_limited_tools
+label: My Pack Agent Limited Tools
+description: Grants an execution-scoped agent access only to selected pack resources.
+grants:
+  - resource: actions
+    actions: [read, execute]
+    constraints:
+      refs:
+        - my_pack.safe_lookup
+        - my_pack.create_ticket
+  - resource: artifacts
+    actions: [read, create, update]
+    constraints:
+      pack_refs: [my_pack]
+      owner_types: [pack, action]
+      owner_refs:
+        - my_pack
+        - my_pack.agent_action
+      visibility: [private, public]
+  - resource: keys
+    actions: [read, decrypt]
+    constraints:
+      owner_types: [pack]
+      owner_refs: [my_pack]
+      refs:
+        - my_pack.api_credentials
+      encrypted: true
+```
+
+Supported constraint keys are `pack_refs`, `owner`, `owner_types`, `owner_refs`, `visibility`, `execution_scope`, `refs`, `ids`, `encrypted`, and `attributes`. Use `owner: self` for identity-owned resources that must belong to the caller; use `execution_scope: self` or `descendants` for execution-scoped access patterns.
+
 ## Reserved `standard` ref
 
 `standard` is not a database permission set. It expands during authorization to narrowly scoped grants:

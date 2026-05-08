@@ -23,7 +23,7 @@ Attune is a distributed service platform built around PostgreSQL/TimescaleDB, Ra
 | PostgreSQL 16+ with TimescaleDB | Primary data store, event and history hypertables, audit data, workflow/queue state, and LISTEN/NOTIFY. |
 | RabbitMQ 3.12+ | Asynchronous work dispatch between API, executor, worker, and sensor services. |
 | Redis 7+ | Optional cache. |
-| Shared volumes | Pack files, runtime environments, artifacts, agent binaries, and service logs. |
+| Shared volumes | Pack files, runtime environments, artifacts, agent binaries, and service logs. Optional for workers/sensors — see [Standalone Workers and Sensors](Standalone-Workers-and-Sensors.md). |
 
 ## Runtime flow
 

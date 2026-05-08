@@ -12,7 +12,7 @@ Rules connect events to action or workflow executions. A rule watches one trigge
 4. If conditions pass, Attune creates or reuses an enforcement for that rule/event pair.
 5. The enforcement is processed into an execution for the rule's `action_ref`.
 
-Rules created through the API are ad-hoc operational records. The current pack loader does not import `rules/*.yaml`, so treat rule YAML examples as authoring examples for API/UI/CLI payloads rather than pack-installed files.
+Rules can be deployed declaratively with packs from `rules/*.yaml`. Rules created through the API, CLI, or UI remain ad-hoc operational records and are preserved separately from pack-loaded rule files.
 
 ## Rule fields
 
@@ -32,6 +32,8 @@ Rules created through the API are ad-hoc operational records. The current pack l
 | `owner_identity` | Identity that registered the rule. Rule-triggered executions are attributed to this identity when available; system/legacy rules can fall back to the system identity. |
 
 ## Basic rule example
+
+Rule YAML files live under `rules/*.yaml` in a pack. Pack-loaded rules are installed as non-ad-hoc metadata owned by the pack.
 
 ```yaml
 ref: incidents.page_on_critical
@@ -53,6 +55,48 @@ trigger_params: {}
 ```
 
 `action_params` is flat. Do not wrap action inputs in a `parameters` object.
+
+Rule with trigger instance parameters and array conditions:
+
+```yaml
+ref: tickets.escalate_prod_high
+pack_ref: tickets
+label: Escalate Production High-Priority Tickets
+description: Poll production high-priority tickets and create incidents.
+trigger_ref: tickets.ticket_poll
+action_ref: incidents.create_ticket_incident
+enabled: true
+trigger_params:
+  query: 'environment:prod priority:high'
+  interval_seconds: 30
+conditions:
+  - field: environment
+    operator: equals
+    value: prod
+  - field: priority
+    operator: contains
+    value: high
+action_params:
+  ticket_id: "{{ event.payload.ticket_id }}"
+  payload: "{{ event.payload }}"
+  source_rule: "{{ system.rule.ref }}"
+```
+
+Disabled maintenance rule:
+
+```yaml
+ref: maintenance.cleanup_daily
+pack_ref: maintenance
+label: Cleanup Daily
+trigger_ref: core.crontimer
+action_ref: maintenance.cleanup
+enabled: false
+trigger_params:
+  expression: "0 2 * * *"
+conditions: {}
+action_params:
+  mode: daily
+```
 
 ## Conditions
 
