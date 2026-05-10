@@ -10,7 +10,6 @@ Back up Attune as a system, not just a database. Packs, artifacts, runtime envir
 | Pack storage | Yes | Installed pack files and generated static pack binaries. |
 | Artifact storage | Yes if artifacts matter | File-backed artifact contents. |
 | RabbitMQ | Recommended | Durable in-flight work and broker state. |
-
 | Config/secrets | Yes | Config files, Kubernetes secrets, JWT/encryption keys, identity-provider credentials. |
 | Runtime envs | Optional | Can usually be recreated, but backing up may speed recovery. |
 
