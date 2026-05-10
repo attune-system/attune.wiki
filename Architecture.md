@@ -94,7 +94,7 @@ flowchart TD
     class PG,RMQ,Vol infra
 ```
 
-> **Legend** &ensp; 🔵 HTTP &ensp; 🟣 WebSocket &ensp; 🟡 SQL &ensp; 🟢 AMQP &ensp; ⚫ Filesystem (dashed) &ensp; Dashed arrows from Worker/Sensor indicate pack action and sensor callbacks to Attune services.
+> **Legend** &nbsp; 🔵 HTTP &nbsp; 🟣 WebSocket &nbsp; 🟡 SQL &nbsp; 🟢 AMQP &nbsp; ⚫ Filesystem (dashed) &nbsp; Dashed arrows from Worker/Sensor indicate pack action and sensor callbacks to Attune services.
 
 ## Services
 
