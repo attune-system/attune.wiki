@@ -31,6 +31,7 @@
 ## Operations
 
 - [Deployment Overview](Deployment-Overview.md)
+- [Linux Package Installation](Linux-Package-Installation.md)
 - [Docker Operations](Docker-Operations.md)
 - [Kubernetes Operations](Kubernetes-Operations.md)
 - [Standalone Workers and Sensors](Standalone-Workers-and-Sensors.md)
