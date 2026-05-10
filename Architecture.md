@@ -29,36 +29,36 @@ flowchart TD
         Vol[/"Shared<br/>Volumes"\]
     end
 
-    %% Link 0–4: Client connections
+    %% Link 0-4: Client connections
     WebUI -->|HTTP| API
     WebUI -->|WS| Notifier
     CLI -->|HTTP| API
     CLI -->|WS| Notifier
     MCP -->|HTTP| API
 
-    %% Link 5–7: API
+    %% Link 5-7: API
     API --> PG
     API --> RMQ
     API --> Vol
 
-    %% Link 8–9: Executor
+    %% Link 8-9: Executor
     Executor --> PG
     Executor --> RMQ
 
     %% Link 10: Notifier
     Notifier -->|LISTEN/NOTIFY| PG
 
-    %% Link 11–13: Worker
+    %% Link 11-13: Worker
     Worker --> RMQ
     Worker --> PG
     Worker --> Vol
 
-    %% Link 14–16: Sensor
+    %% Link 14-16: Sensor
     Sensor --> PG
     Sensor --> RMQ
     Sensor --> Vol
 
-    %% Link 17–20: Pack action/sensor callbacks
+    %% Link 17-20: Pack action/sensor callbacks
     Worker -.->|action| API
     Worker -.->|action| Notifier
     Worker -.->|action| MCP
@@ -117,7 +117,7 @@ flowchart TD
 | PostgreSQL 16+ with TimescaleDB | Primary data store, event and history hypertables, audit data, workflow/queue state, and LISTEN/NOTIFY. |
 | RabbitMQ 3.12+ | Asynchronous work dispatch between API, executor, worker, and sensor services. |
 | Redis 7+ | Optional cache. |
-| Shared volumes | Pack files, runtime environments, artifacts, agent binaries, and service logs. Optional for workers/sensors — see [Standalone Workers and Sensors](Standalone-Workers-and-Sensors.md). |
+| Shared volumes | Pack files, runtime environments, artifacts, agent binaries, and service logs. Optional for workers/sensors - see [Standalone Workers and Sensors](Standalone-Workers-and-Sensors.md). |
 
 ## Runtime flow
 
