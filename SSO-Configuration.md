@@ -212,7 +212,7 @@ stringData:
   ATTUNE__SECURITY__ENCRYPTION_KEY: "replace-with-32-plus-byte-secret"
   ATTUNE__DATABASE__URL: "postgresql://attune:attune@attune-postgresql:5432/attune"
   ATTUNE__MESSAGE_QUEUE__URL: "amqp://attune:attune@attune-rabbitmq:5672"
-  ATTUNE__REDIS__URL: "redis://attune-redis:6379"
+
 
   ATTUNE__SECURITY__LOGIN_PAGE__SHOW_LOCAL_LOGIN: "true"
   ATTUNE__SECURITY__LOGIN_PAGE__SHOW_OIDC_LOGIN: "true"

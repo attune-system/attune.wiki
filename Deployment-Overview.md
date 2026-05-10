@@ -6,7 +6,7 @@ Attune can run with Docker Compose for local/single-host deployments or with Hel
 
 - PostgreSQL 16+ with TimescaleDB 2.17+.
 - RabbitMQ 3.12+.
-- Redis 7+ is optional; Docker Compose and Helm include it by default, while production config can point at an external Redis or omit it.
+
 - Shared storage for packs, artifacts, and runtime environments. Docker Compose also uses an `agent_bin` volume; Kubernetes agent pools copy agent binaries into pod-local `emptyDir` volumes with an init container. Shared storage is optional for workers and sensors — they can operate in [standalone mode](Standalone-Workers-and-Sensors.md) using HTTP-based transport.
 - TLS termination and trusted network routing for API/Web UI/notifier.
 
@@ -18,7 +18,7 @@ Think of startup as staged readiness groups. Services in the same group can star
 1. Infrastructure
    - PostgreSQL/TimescaleDB
    - RabbitMQ
-   - Redis, if enabled
+
 
 2. Schema and binary bootstrap
    - migrations, after PostgreSQL is healthy
@@ -30,8 +30,8 @@ Think of startup as staged readiness groups. Services in the same group can star
    - init-packs, after migrations; Docker Compose also waits for init-pack-binaries, while Helm orders init-user before init-packs with hook weights
 
 4. Core application services
-   - API; Compose waits for migrations, init-user, init-packs, init-agent, database, RabbitMQ, and Redis, while Helm waits for schema, packs, and RabbitMQ
-   - executor; Compose waits for migrations, init-user, init-packs, database, RabbitMQ, and Redis, while Helm waits for schema and packs
+   - API; Compose waits for migrations, init-user, init-packs, init-agent, database, and RabbitMQ, while Helm waits for schema, packs, and RabbitMQ
+   - executor; Compose waits for migrations, init-user, init-packs, database, and RabbitMQ, while Helm waits for schema and packs
    - notifier; Compose waits for migrations, database, and RabbitMQ, while Helm waits for schema
    - action workers / agent workers; Compose waits for migrations, init-user, init-packs, init-agent, database, and RabbitMQ, while Helm copies agent binaries with an init container and waits for schema, packs, and RabbitMQ
    - sensor workers / sensor-agent containers; Compose waits for migrations, init-user, init-packs, init-agent, database, and RabbitMQ, while Helm copies agent binaries with an init container and waits for schema, packs, and RabbitMQ
@@ -43,7 +43,7 @@ Think of startup as staged readiness groups. Services in the same group can star
 
 The executor, notifier, action workers, and sensor workers do not need to wait for the API process to become healthy. They need the database/message queue and relevant bootstrap jobs. Some worker and sensor actions use `ATTUNE_API_URL` at execution time, but that is not the same as a service startup dependency.
 
-Helm and Docker Compose express readiness differently: Compose uses `depends_on` health/completion conditions, while Helm uses hook weights plus init containers for selected waits. A service may still require a configured database, RabbitMQ, or Redis URL even when the chart does not block startup on an explicit wait for that dependency.
+Helm and Docker Compose express readiness differently: Compose uses `depends_on` health/completion conditions, while Helm uses hook weights plus init containers for selected waits. A service may still require a configured database or RabbitMQ URL even when the chart does not block startup on an explicit wait for that dependency.
 
 ## Images and builds
 
@@ -76,7 +76,7 @@ Rust Dockerfiles use BuildKit cache mounts and set a larger `RUST_MIN_STACK` dur
 | --- | --- |
 | `postgres_data` | PostgreSQL data. |
 | `rabbitmq_data` | RabbitMQ state. |
-| `redis_data` | Redis state. |
+
 | `packs_data` | Installed pack files. |
 | `runtime_envs` | Isolated runtime environments. |
 | `artifacts_data` | File-backed artifacts. |

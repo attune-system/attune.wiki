@@ -83,7 +83,7 @@ RabbitMQ is required for service communication. Queue names and routing should b
 ## Validation checklist
 
 - Config file path is correct.
-- Database, RabbitMQ, and optional Redis URLs resolve from the service container.
+- Database and RabbitMQ URLs resolve from the service container.
 - `JWT_SECRET` and `ENCRYPTION_KEY` are non-default in production.
 - Pack, runtime env, artifact, and agent paths are mounted with correct read/write modes.
 - CORS origins match the web UI host.

@@ -21,7 +21,7 @@ Set `ATTUNE_CONFIG` to choose the base config file. Set `ATTUNE__ENVIRONMENT` to
 | `server.cors_origins` | Allowed Web UI/API origins. |
 | `log.level` | Tracing/log level. |
 | `message_queue.url` | RabbitMQ connection URL. |
-| `redis.url` | Optional Redis URL. |
+
 | `packs_base_dir` | Installed pack directory. |
 | `runtime_envs_dir` | Runtime environment root. |
 | `artifacts_dir` | File artifact root. |

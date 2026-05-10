@@ -12,7 +12,7 @@ From the repository root:
 docker compose up -d
 ```
 
-Core services include PostgreSQL/TimescaleDB, RabbitMQ, Redis, migrations, core-pack initialization, API, executor, workers, sensor, notifier, and web UI.
+Core services include PostgreSQL/TimescaleDB, RabbitMQ, migrations, core-pack initialization, API, executor, workers, sensor, notifier, and web UI.
 
 Open:
 
@@ -79,4 +79,4 @@ Agent workers download or mount the statically linked `attune-agent`, auto-detec
 docker compose down
 ```
 
-Named volumes preserve database, RabbitMQ, Redis, packs, artifacts, runtime environments, and agent binaries unless explicitly removed.
+Named volumes preserve database, RabbitMQ, packs, artifacts, runtime environments, and agent binaries unless explicitly removed.

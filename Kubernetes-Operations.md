@@ -9,7 +9,7 @@ Kubernetes deployments should include:
 - API, executor, notifier, web UI, and action/sensor worker pools.
 - Migration, default-user, and core-pack initialization jobs.
 - Persistent volumes for packs, artifacts, and runtime envs; agent binaries are copied into per-pod `emptyDir` volumes.
-- A Kubernetes Secret, or `security.existingSecret`, containing JWT/encryption keys plus database, RabbitMQ, Redis, and bootstrap values.
+- A Kubernetes Secret, or `security.existingSecret`, containing JWT/encryption keys plus database, RabbitMQ, and bootstrap values.
 - Service routing for API, notifier WebSocket, Web UI, and optional MCP; the chart's Web ingress targets the web service, whose nginx config proxies `/api`, `/auth`, and `/ws`.
 
 ## Bootstrap images
