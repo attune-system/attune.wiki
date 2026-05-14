@@ -8701,6 +8701,62 @@
                             "minimum": 1
                         },
                         "example": 50
+                    },
+                    {
+                        "name": "role",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "oneOf": [
+                                {
+                                    "type": "null"
+                                },
+                                {
+                                    "$ref": "#/components/schemas/WorkerRole"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "oneOf": [
+                                {
+                                    "type": "null"
+                                },
+                                {
+                                    "$ref": "#/components/schemas/WorkerStatus"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "cordoned",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "health_state",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "oneOf": [
+                                {
+                                    "type": "null"
+                                },
+                                {
+                                    "$ref": "#/components/schemas/WorkerHealthState"
+                                }
+                            ]
+                        }
                     }
                 ],
                 "responses": {
@@ -8710,6 +8766,90 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/PaginatedResponse_WorkerSummary"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer_auth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/workers/{id}/cordon": {
+            "post": {
+                "tags": [
+                    "workers"
+                ],
+                "operationId": "cordon_worker",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Worker ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CordonWorkerRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Worker cordoned",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WorkerSummary"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer_auth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/workers/{id}/uncordon": {
+            "post": {
+                "tags": [
+                    "workers"
+                ],
+                "operationId": "uncordon_worker",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Worker ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Worker uncordoned",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WorkerSummary"
                                 }
                             }
                         }
@@ -21007,6 +21147,17 @@
                     }
                 }
             },
+            "WorkerHealthState": {
+                "type": "string",
+                "enum": [
+                    "active",
+                    "busy",
+                    "cordoned",
+                    "offline",
+                    "error",
+                    "inactive"
+                ]
+            },
             "WorkerRole": {
                 "type": "string",
                 "enum": [
@@ -21073,6 +21224,9 @@
                     "name",
                     "worker_type",
                     "worker_role",
+                    "heartbeat_stale",
+                    "cordoned",
+                    "health_state",
                     "supported_runtimes",
                     "load",
                     "created",
@@ -21095,6 +21249,47 @@
                         "type": "integer",
                         "format": "int64",
                         "example": 1
+                    },
+                    "heartbeat_age_seconds": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int64",
+                        "example": 42
+                    },
+                    "heartbeat_stale": {
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "cordoned": {
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "cordon_reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "cordoned_by": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int64",
+                        "example": 1
+                    },
+                    "cordoned_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "example": "2026-04-11T13:26:37Z"
+                    },
+                    "health_state": {
+                        "$ref": "#/components/schemas/WorkerHealthState"
                     },
                     "last_heartbeat": {
                         "type": [
@@ -21145,6 +21340,17 @@
                     },
                     "worker_type": {
                         "$ref": "#/components/schemas/WorkerType"
+                    }
+                }
+            },
+            "CordonWorkerRequest": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 }
             },

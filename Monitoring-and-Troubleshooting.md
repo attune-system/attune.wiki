@@ -8,8 +8,8 @@ Start troubleshooting from the execution, then follow the event, queue, worker, 
 | --- | --- |
 | API | HTTP health endpoint, request logs, auth/RBAC errors. |
 | Executor | Rule processing, scheduling, workflow advancement, queue dispatch logs. |
-| Worker | Registration, heartbeat, runtime verification, execution consume/complete logs. |
-| Sensor | Sensor startup, external polling, event emission logs. |
+| Worker | Registration, heartbeat, cordon state, runtime verification, execution consume/complete logs. |
+| Sensor | Sensor-worker registration, process supervision state, external polling, event emission logs, stdout/stderr tails. |
 | Notifier | WebSocket auth, LISTEN/NOTIFY subscription, client subscription errors. |
 | PostgreSQL | Connections, hypertable chunk health, migrations, audit/history growth. |
 | RabbitMQ | Queue depth, consumers, dead letters, publish/ack errors. |
@@ -24,6 +24,7 @@ Start troubleshooting from the execution, then follow the event, queue, worker, 
 6. Check permission refs if `ATTUNE_API_TOKEN` is missing.
 7. Check runtime env setup logs for dependency failures.
 8. Check RabbitMQ queue depth if execution is stuck before running.
+9. If status is `abandoned`, check whether the assigned worker went stale or offline mid-run.
 
 ## Workflow troubleshooting
 
@@ -44,15 +45,53 @@ Start troubleshooting from the execution, then follow the event, queue, worker, 
 | Items leased but not running | Dispatch row status, RabbitMQ publish, executor recovery. |
 | Items fail immediately | Action result `queue_ack`, retry limit, action errors. |
 | Sequential queue too slow | `inter_execution_delay_seconds`, resolved concurrency. |
+| Lifecycle notification missing | Confirm the core pack loaded `core.queue_started` and `core.queue_empty`, then inspect recent `event` rows for the queue id/ref. |
+
+Attune emits `core.queue_started` when a previously empty queue begins processing and `core.queue_empty` when the last queue-processing execution terminates and the queue is still empty.
 
 ## Worker troubleshooting
 
 | Symptom | Check |
 | --- | --- |
 | No eligible worker | Runtime name/version, required worker runtimes, labels, taints, affinity. |
-| Worker disappears | Heartbeat, service logs, database connection, RabbitMQ connection. |
+| Worker disappears | Heartbeat, service logs, database connection, RabbitMQ connection, cordon state. |
 | Runtime unavailable | Version verification commands and interpreter paths. |
 | Agent misses runtime | Container PATH, `--detect-only`, explicit runtime env override. |
+
+## Worker and sensor-worker operations
+
+Use the dashboard or Runtimes worker inventory to distinguish:
+
+- **Unexpected offline**: stale or inactive worker that is not cordoned. Attune emits `core.alert`.
+- **Cordoned**: operator intentionally removed the worker from scheduling. Alerts are suppressed for expected shutdowns.
+- **Busy/active**: worker is heartbeating and available unless cordoned.
+
+Cordon a worker before planned shutdown:
+
+```http
+POST /api/v1/workers/{id}/cordon
+```
+
+Uncordon it after maintenance:
+
+```http
+POST /api/v1/workers/{id}/uncordon
+```
+
+## Sensor process troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| Sensor repeatedly exits | Sensor detail stderr tail, `sensor_process.consecutive_failures`, `next_restart_at`, `core.alert` events. |
+| Sensor is not restarted | Active rules for the sensor's triggers, sensor enabled state, placement constraints, sensor-worker cordon/health. |
+| Sensor runs on the wrong node | Sensor `worker_selector`, tolerations, affinity, and sensor-worker `sensor.labels` / `sensor.taints`. |
+| Sensor logs are missing | `artifacts_dir`, sensor log artifact registration, sensor stdout/stderr tail endpoints. |
+
+Managed sensor process state is persisted in `sensor_process`; process state changes are recorded in `sensor_process_history`.
+
+## Operational alerts
+
+`core.alert` is emitted for unexpected Attune component failures, including unexpected worker loss, execution abandonment due to worker loss, and repeated managed sensor-process failures. Create rules against `core.alert` to route these events to email, chat, ticketing, or paging actions.
 
 ## Notifier troubleshooting
 
@@ -67,6 +106,7 @@ Start troubleshooting from the execution, then follow the event, queue, worker, 
 ```bash
 docker compose logs --tail=200 executor
 docker compose logs --tail=200 worker-shell
+docker compose logs --tail=200 sensor
 docker compose logs --tail=200 notifier
 docker compose logs --tail=200 rabbitmq
 
@@ -78,5 +118,6 @@ attune artifact list --execution <id>
 ## Related
 
 - [Troubleshooting Index](Troubleshooting-Index.md)
+- [Operational Visibility](Operational-Visibility.md)
 - [Queue Administration](Queue-Administration.md)
 - [Artifact Administration](Artifact-Administration.md)

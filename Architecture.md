@@ -210,6 +210,8 @@ sequenceDiagram
 - `event`, `execution_history`, `worker_history`, and `audit_event` are TimescaleDB hypertables; `execution` and `enforcement` remain regular mutable tables.
 - Historical execution rows preserve text refs where possible; references to hypertables are plain `BIGINT` rather than foreign keys.
 - Entity history is append-only for mutable execution and worker fields.
+- Worker cordon metadata records operator intent separately from observed worker status.
+- Managed sensor process live state is stored in `sensor_process`; changes are mirrored to `sensor_process_history`.
 - Artifacts split metadata from immutable versions; file artifacts are stored on the shared artifact volume.
 - Packs own most declarative components and can be system/global or user-created.
 
@@ -221,9 +223,22 @@ The executor filters workers by:
 2. Runtime version constraints.
 3. Action-level required worker runtimes.
 4. Worker labels, selectors, taints/tolerations, affinity, and anti-affinity.
-5. Availability and heartbeat health.
+5. Cordon state.
+6. Availability and heartbeat health.
 
 Manual executions and workflow tasks can override placement fields. Omitted override fields inherit action defaults; explicit empty objects/arrays clear them.
+
+## Sensor process supervision
+
+Sensor workers run long-lived pack sensor processes. Each process is tracked in `sensor_process` with status, pid, consecutive failures, exit code/signal, timestamps, next restart time, stderr excerpt, and alert bookkeeping.
+
+Unexpected exits while enabled rules still reference the sensor are restarted with capped exponential backoff. Repeated failures emit `core.alert` events for routing through normal rules.
+
+Sensor placement uses the same selector/toleration/affinity vocabulary as action placement, but matches sensor-worker labels and taints configured under `sensor.labels` and `sensor.taints`.
+
+## Operational alerts
+
+`core.alert` is a built-in trigger for unexpected Attune component failures. Current emitters include unexpected non-cordoned worker loss, executions abandoned due to worker loss, and repeated managed sensor-process failures.
 
 ## Notifications
 
@@ -244,4 +259,5 @@ Tokens in query strings are intentionally not accepted. Mid-connection token exp
 
 - [Core Concepts](Core-Concepts.md)
 - [Deployment Overview](Deployment-Overview.md)
+- [Operational Visibility](Operational-Visibility.md)
 - [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md)

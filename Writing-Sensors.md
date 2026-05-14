@@ -87,9 +87,31 @@ parameters:
     minimum: 1
 config:
   page_size: 100
+
+# Optional log artifact retention override.
+log_retention_policy: versions
+log_retention_limit: 4
 ```
 
 Native sensors can use compiled binaries. Python/Node/shell sensors use runtime definitions and runtime environments like actions.
+
+Sensors may also declare placement constraints so they only run on suitable sensor workers:
+
+```yaml
+worker_selector:
+  location: edge-site-nyc
+worker_tolerations:
+  - key: dedicated
+    operator: equal
+    value: sensors
+    effect: no_schedule
+worker_affinity:
+  required:
+    - match_labels:
+        network: internal
+```
+
+Sensor workers advertise matching labels and taints through `sensor.labels` and `sensor.taints` configuration.
 
 Multi-trigger native sensor example:
 
@@ -157,9 +179,22 @@ Sensors should:
 - Start cleanly when the sensor service starts.
 - Handle transient external failures with backoff.
 - Include stable source identifiers in payloads when possible so rules/actions can be idempotent.
-- Log enough context to debug failed polling.
+- Log enough context to debug failed polling. Sensor stdout/stderr are written to rotating file-backed artifact versions and can be tailed from the sensor detail page.
 - Shut down cleanly on service termination.
 - Avoid blocking unrelated sensors.
+
+Attune supervises long-lived sensor processes. Unexpected exits while enabled rules still depend on the sensor are recorded in `sensor_process`, restarted with capped exponential backoff, and escalated through `core.alert` after repeated failures.
+
+## Sensor log artifacts
+
+Each managed sensor stream is registered as a private FileText artifact:
+
+- `sensor.<sensor_ref>.stdout`
+- `sensor.<sensor_ref>.stderr`
+
+Each rotation segment is an `artifact_version.file_path`. The default retention is `versions` / `4`, independent of action log retention. Set `log_retention_policy` and/or `log_retention_limit` on the sensor YAML or sensor row to override the default for that sensor.
+
+Sensor processes receive `ATTUNE_ARTIFACTS_DIR`. In standalone/API-transport mode, stdout/stderr stream through the API transport. If a sensor creates additional sensor-owned file-backed artifacts locally, the sensor agent copies them to the API-accessible artifact volume when the process stops or exits.
 
 ## Runtime detection and workers
 
@@ -173,6 +208,7 @@ Sensor runtime assignment uses `runner_type`, defaulting to native when omitted.
 | Events are not created | Sensor credentials, trigger ref, trigger output schema, API/sensor token. |
 | Rules do not fire | Rule enabled state, trigger ref, rule criteria, executor logs. |
 | Action gets missing parameters | Rule `action_params` templates and event payload fields. |
+| Sensor keeps restarting | Sensor detail stderr tail, sensor placement, active rules, and `core.alert` events. |
 
 ## Related
 
@@ -180,3 +216,4 @@ Sensor runtime assignment uses `runner_type`, defaulting to native when omitted.
 - [Writing Actions](Writing-Actions.md)
 - [Pack Developer Guide](Pack-Developer-Guide.md)
 - [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md)
+- [Operational Visibility](Operational-Visibility.md)

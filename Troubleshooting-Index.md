@@ -12,6 +12,10 @@ Use this symptom index to find the right manual page quickly.
 | Action gets no `ATTUNE_API_TOKEN` | [Permissions and RBAC](Permissions-and-RBAC.md), [Writing Actions](Writing-Actions.md) |
 | Action cannot import Python/Node dependency | [Runtime Environments](Runtime-Environments.md) |
 | No worker is eligible | [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md) |
+| Worker or sensor worker is intentionally offline | [Operational Visibility](Operational-Visibility.md), [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md) |
+| Execution becomes `abandoned` | [Operational Visibility](Operational-Visibility.md), [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md) |
+| Sensor repeatedly exits or restarts | [Operational Visibility](Operational-Visibility.md), [Writing Sensors](Writing-Sensors.md) |
+| Need to route Attune operational alerts | [Operational Visibility](Operational-Visibility.md), [Writing and Managing Rules](Writing-and-Managing-Rules.md) |
 | Workflow transition does not fire | [Writing Workflows](Writing-Workflows.md), [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md) |
 | Queue items remain pending | [Queue Administration](Queue-Administration.md), [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md) |
 | Artifact download fails | [Artifact Administration](Artifact-Administration.md), [Permissions and RBAC](Permissions-and-RBAC.md) |

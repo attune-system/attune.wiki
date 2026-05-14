@@ -4,7 +4,9 @@
 | --- | --- |
 | Action | Executable automation unit with metadata and implementation. |
 | Agent worker | Universal `attune-agent` worker injected into an arbitrary container. |
+| Alert | `core.alert` event emitted for Attune operational exceptions. |
 | Artifact | Versioned execution output such as files, progress, logs, or URLs. |
+| Cordon | Operator intent flag that prevents new scheduling on a worker without marking it unhealthy. |
 | Enforcement | Record that a rule fired for an event. |
 | Event | Immutable trigger occurrence. |
 | Execution | A single action or workflow run. |
@@ -21,8 +23,10 @@
 | Rule | Maps trigger events to action/workflow executions. |
 | Runtime | Execution environment definition for actions/sensors. |
 | Sensor | Component that monitors external/internal conditions and emits events. |
+| Sensor process | Durable live state for a managed long-running pack sensor process. |
+| Sensor worker | Worker-role service that supervises sensor processes and emits sensor events. |
 | Trigger | Event type definition and payload schema. |
-| Worker | Service that runs actions. |
+| Worker | Service that runs actions, or the shared inventory concept for action and sensor workers. |
 | Workflow | Action linked to a graph of task actions and transitions. |
 
 ## Common refs
@@ -40,3 +44,4 @@
 
 - [Core Concepts](Core-Concepts.md)
 - [Architecture](Architecture.md)
+- [Operational Visibility](Operational-Visibility.md)

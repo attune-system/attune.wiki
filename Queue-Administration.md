@@ -233,6 +233,17 @@ Use retry outcomes carefully. `config.dispatch.retry_limit` defaults to `0`; a r
 
 Queue config can coalesce pending items into batches by a payload path and can apply an inter-execution delay for sequential queues. Sequential cooldown is meaningful only when resolved concurrency is `1`.
 
+## Lifecycle events
+
+The core pack includes lifecycle triggers for queue activity:
+
+| Trigger | Emitted when |
+| --- | --- |
+| `core.queue_started` | The executor successfully publishes the first dispatch for a queue whose latest lifecycle state was empty or unknown. |
+| `core.queue_empty` | A queue-processing execution terminates, no active dispatches remain, and the queue has no queued/retry items left. |
+
+These are normal Attune events, so rules can subscribe to them for notifications, metrics, or downstream automation. Payloads include queue id/ref, dispatch id, execution id, dispatch action ref, leased item count, and `observed_at`; `core.queue_empty` also reports the terminal dispatch status and the active/ready counts observed after finalization.
+
 ## Admin operations
 
 - Enable/disable queue processing with `enabled`.

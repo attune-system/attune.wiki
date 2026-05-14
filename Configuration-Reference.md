@@ -34,6 +34,11 @@ Set `ATTUNE_CONFIG` to choose the base config file. Set `ATTUNE__ENVIRONMENT` to
 | `pack_upload` | Upload extraction safety limits. |
 | `worker.labels` | Worker scheduling labels. |
 | `worker.taints` | Worker scheduling taints. |
+| `worker.execution_log_retention_policy` | Default retention policy for action stdout/stderr artifact versions (`days` by default). |
+| `worker.execution_log_retention_limit` | Default retention limit for action stdout/stderr artifact versions (`7` by default). |
+| `sensor.labels` | Sensor-worker placement labels. |
+| `sensor.taints` | Sensor-worker placement taints. |
+| Runtime retention | Managed in PostgreSQL through `/retention` or `/api/v1/retention-config`; the database migration seeds defaults of 30 days for runtime metadata and 90 days for audit log rows. |
 
 ## Environment variable examples
 
@@ -45,11 +50,15 @@ ATTUNE__SERVER__CORS_ORIGINS=http://localhost:3000
 ATTUNE__SECURITY__JWT_SECRET=...
 ATTUNE__SECURITY__ENCRYPTION_KEY=...
 ATTUNE__AGENT__BINARY_DIR=/opt/attune/agent
+ATTUNE__WORKER__EXECUTION_LOG_RETENTION_POLICY=versions
+ATTUNE__WORKER__EXECUTION_LOG_RETENTION_LIMIT=4
+ATTUNE__SENSOR__LABELS__location=edge-site-nyc
 ```
 
 Some legacy environment names may be supported by specific binaries, but new deployments should prefer the `ATTUNE__...` nested format.
 
 See [SSO Configuration](SSO-Configuration.md) for `security.oidc`, `security.ldap`, and `security.login_page` examples for Docker Compose and Kubernetes.
+See [Supervisor Operations](Supervisor-Operations.md) for runtime retention targets, guardrails, API/web management, RBAC, and audit events.
 
 ## Production required settings
 
@@ -64,5 +73,6 @@ See [SSO Configuration](SSO-Configuration.md) for `security.oidc`, `security.lda
 ## Related
 
 - [Configuration](Configuration.md)
+- [Supervisor Operations](Supervisor-Operations.md)
 - [Security Operations](Security-Operations.md)
 - [Deployment Overview](Deployment-Overview.md)

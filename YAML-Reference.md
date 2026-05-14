@@ -257,6 +257,8 @@ entry_point: fetch.py
 parameter_delivery: stdin
 parameter_format: json
 output_format: json
+log_retention_policy: versions
+log_retention_limit: 4
 parameters:
   url:
     type: string
@@ -289,6 +291,8 @@ accesses_mcp: true
 default_execution_permission_set_refs:
   - standard
   - my_pack.agent_limited_tools
+log_retention_policy: versions
+log_retention_limit: 4
 required_worker_runtimes:
   node: ">=20"
 worker_selector:
@@ -455,6 +459,21 @@ runner_type: python
 runtime_version: ">=3.12"
 entry_point: poller.py
 trigger_type: my_pack.item_seen
+log_retention_policy: versions
+log_retention_limit: 4
+worker_selector:
+  location: edge-site-nyc
+worker_tolerations:
+  - key: dedicated
+    operator: equal
+    value: sensors
+    effect: no_schedule
+worker_affinity:
+  preferred:
+    - weight: 50
+      preference:
+        match_labels:
+          network: internal
 parameters:
   check_interval_seconds:
     type: integer
@@ -482,6 +501,8 @@ poll_interval: 10
 meta:
   owner: sre
 ```
+
+Sensor placement fields use the same shape as action placement fields, but they match sensor-worker `sensor.labels` and `sensor.taints`.
 
 ## Rule
 

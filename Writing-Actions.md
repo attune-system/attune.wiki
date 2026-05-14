@@ -98,7 +98,7 @@ Actions receive:
 | `ATTUNE_EXEC_ID` | Execution ID. |
 | `ATTUNE_API_URL` | API base URL. |
 | `ATTUNE_API_TOKEN` | Present only when execution permission refs are non-empty. |
-| `ATTUNE_ARTIFACTS_DIR` | Shared artifact directory. |
+| `ATTUNE_ARTIFACTS_DIR` | Artifact staging directory. Shared volume in volume mode; worker-local staging directory in standalone/API mode. |
 | `ATTUNE_RUNTIME_ENVS_DIR` | Shared runtime env root. |
 | `ATTUNE_RULE` | Rule ref when rule-triggered. |
 | `ATTUNE_TRIGGER` | Trigger ref when event-triggered. |
@@ -120,6 +120,16 @@ ATTUNE_TRIGGER=my_pack.alert_received
 For a manual execution without permission refs, the same action would still receive `ATTUNE_ACTION`, `ATTUNE_PACK_REF`, `ATTUNE_EXEC_ID`, `ATTUNE_API_URL`, `ATTUNE_ARTIFACTS_DIR`, and `ATTUNE_RUNTIME_ENVS_DIR`, but not `ATTUNE_API_TOKEN`, `ATTUNE_RULE`, or `ATTUNE_TRIGGER`.
 
 Do not assume `ATTUNE_API_TOKEN` exists. Actions should fail clearly if they require API access but were run without permission refs.
+
+## File-backed artifacts from actions
+
+Actions that need durable files should create or allocate an artifact version through the API, then write bytes to the returned path under `ATTUNE_ARTIFACTS_DIR`.
+
+In shared-volume deployments, that path is visible to the API immediately. In standalone/API-transport deployments, it is a worker-local staging path while the process runs; after the action exits, the worker copies execution-linked file-backed versions to the API-accessible artifact volume and finalizes their `size_bytes`.
+
+Execution-scoped allocation requests do not need to send `execution` explicitly. If omitted, Attune stamps the version with the current execution id from `ATTUNE_API_TOKEN`, which is how worker finalization discovers the file.
+
+Writing an arbitrary file under `ATTUNE_ARTIFACTS_DIR` without creating an artifact/version row is only local scratch output; it will not appear in the artifact UI or be synchronized as a durable artifact.
 
 ## Execution API access
 

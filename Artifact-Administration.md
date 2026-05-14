@@ -25,6 +25,8 @@ File-type versions store a relative file path under `artifacts_dir`, for example
 
 Database-stored versions use byte or JSON columns.
 
+For file-backed versions, the allocation API creates the metadata row and returns the relative path. The producer writes bytes to `$ATTUNE_ARTIFACTS_DIR/<file_path>`. If the producer is an execution-scoped action and the request omits `execution`, Attune records the current execution id from the token so the worker can finalize that version after the action exits.
+
 ## Visibility
 
 Artifacts have `public` or `private` visibility.
@@ -39,9 +41,13 @@ Private artifacts are restricted by owner/scope or constrained grants. Public ar
 
 Artifact version content is immutable after creation/allocation. The current automatic retention enforcement is version-count based: when `retention_policy` is `versions`, the database trigger removes oldest versions beyond `retention_limit`. Time-based policy values (`days`, `hours`, `minutes`) are stored but are not automatically pruned by the trigger.
 
+Action stdout/stderr artifacts default to `days` / `7`, because each execution can create a new log artifact version. Sensor log artifacts default to `versions` / `4`, because a sensor creates a new artifact version only when its rotating log segment exceeds the configured size limit. Action and sensor rows can override these defaults with `log_retention_policy` and `log_retention_limit`.
+
 ## File-backed artifacts
 
-Workers and actions can create file artifact versions and write directly to the shared artifact volume. After execution, the worker finalizes observed sizes. Delete operations remove disk files and clean empty parent directories.
+Workers and actions can create file artifact versions and write to `ATTUNE_ARTIFACTS_DIR`. After execution, the worker finalizes observed sizes. In standalone/API-transport mode, the worker first copies locally staged files to the API-accessible artifact volume, then updates `size_bytes`. Delete operations remove disk files and clean empty parent directories.
+
+Sensor stdout/stderr logs are also file-backed artifact versions. Each rotation segment is a retained artifact version, and the sensor log endpoints read the retained versions rather than relying on an untracked local log file.
 
 ## CLI examples
 
@@ -55,7 +61,8 @@ attune artifact version list 1
 
 ## Operational checks
 
-- Ensure API and workers share the same artifact volume.
+- In shared-volume deployments, ensure API and workers/sensors mount the same artifact volume.
+- In standalone deployments, ensure workers/sensors use API transport and can reach the API internal file endpoints.
 - Keep artifacts backed up if they are business records.
 - Use private visibility for sensitive output.
 - Use version-count retention limits for high-volume logs.

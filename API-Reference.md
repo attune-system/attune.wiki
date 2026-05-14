@@ -57,7 +57,7 @@ Errors include an error message/code and appropriate HTTP status.
 | Keys | Scoped secret/config storage. |
 | Artifacts | Metadata, versions, uploads, downloads, streams, retention. |
 | Queues | Queue definitions and items. |
-| Runtimes and workers | Runtime definitions and worker status. |
+| Runtimes and workers | Runtime definitions, worker status, health fields, and cordon operations. |
 | Permissions and identities | Identities, permission sets, grants, role assignments. |
 | Audit events | Security/compliance event queries. |
 | Analytics/history | TimescaleDB rollups and entity history. |
@@ -89,6 +89,30 @@ Do not hand-edit generated clients. Update API DTOs/routes and regenerate.
 ## Pagination and filtering
 
 List endpoints should filter in SQL where possible, then post-filter any security-sensitive rows that require per-row authorization decisions.
+
+## Operational visibility endpoints
+
+Worker list responses include operational fields such as role, observed status, cordon state, heartbeat age, stale-heartbeat flag, health state, runtime support, and load. Worker list filters can be used to retrieve action workers, sensor workers, cordoned workers, or unhealthy workers.
+
+Worker cordon endpoints:
+
+```http
+POST /api/v1/workers/{id}/cordon
+POST /api/v1/workers/{id}/uncordon
+```
+
+Sensor log endpoints:
+
+```http
+GET /api/v1/sensors/{sensor_ref}/logs
+GET /api/v1/sensors/{sensor_ref}/logs/{stdout|stderr}?tail=200
+```
+
+The wiki `openapi.json` file is a snapshot. Regenerate it from a running API after route or schema changes:
+
+```bash
+curl -fsSL http://localhost:8080/api-spec/openapi.json -o wiki/openapi.json
+```
 
 ## WebSocket protocol
 

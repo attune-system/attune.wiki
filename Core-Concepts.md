@@ -45,6 +45,8 @@ An **execution** is a single action or workflow run. Execution config is a flat 
 
 Execution statuses include requested, scheduling, scheduled, running, completed, failed, canceling, cancelled, timeout, and abandoned. For workflow tasks, child executions are linked to a parent workflow execution.
 
+`abandoned` means Attune no longer has a trustworthy result for a running execution, commonly because the assigned worker disappeared mid-operation. Abandoned executions are not restarted automatically.
+
 ## Workflows
 
 A **workflow** is an action linked to a workflow definition file. The action YAML owns user-facing metadata and the workflow YAML owns the graph:
@@ -60,6 +62,8 @@ Tasks are action invocations. Transitions live in `next` arrays with optional `w
 
 A **sensor** monitors an external condition and emits events for a **trigger** type. Trigger definitions describe the event payload schema. Rules consume events by trigger ref.
 
+Long-lived pack sensor processes are supervised by sensor workers. Their live state is stored in `sensor_process`, with history in `sensor_process_history`. Unexpected exits are restarted with backoff while enabled rules still depend on the sensor.
+
 ## Events, rules, and enforcements
 
 An **event** is an immutable trigger occurrence.
@@ -67,6 +71,14 @@ An **event** is an immutable trigger occurrence.
 A **rule** maps events to actions or workflows. It can render action parameters from event data, pack config, and system values.
 
 An **enforcement** records that a rule fired and whether it was processed or disabled.
+
+`core.alert` is a built-in trigger for Attune operational exceptions such as unexpected worker loss and repeated sensor-process failures. Rules can route these alerts to notification actions.
+
+## Workers and cordon
+
+Action workers run actions. Sensor workers run long-lived sensor processes. Both register in the shared worker inventory and heartbeat to indicate observed health.
+
+Cordoning a worker records operator intent to stop scheduling new work there. Cordon state is separate from observed status: a worker can be active and cordoned at the same time.
 
 ## Inquiries
 
@@ -100,3 +112,4 @@ The reserved execution permission ref `standard` grants only action/pack-scoped 
 - [Permissions and RBAC](Permissions-and-RBAC.md)
 - [Pack Developer Guide](Pack-Developer-Guide.md)
 - [Writing Workflows](Writing-Workflows.md)
+- [Operational Visibility](Operational-Visibility.md)

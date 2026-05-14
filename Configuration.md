@@ -80,6 +80,28 @@ Attune relies on PostgreSQL `search_path`. Do not hardcode schema-qualified tabl
 
 RabbitMQ is required for service communication. Queue names and routing should be treated as internal service contracts; operators usually manage RabbitMQ through Docker Compose or Kubernetes values rather than application code.
 
+## Worker and sensor placement labels
+
+Action workers use `worker.labels` / `worker.taints`; sensor workers use `sensor.labels` / `sensor.taints`.
+
+```yaml
+worker:
+  labels:
+    pool: general
+  taints: []
+
+sensor:
+  labels:
+    location: edge-site-nyc
+    network: internal
+  taints:
+    - key: dedicated
+      value: sensors
+      effect: no_schedule
+```
+
+Pack actions and sensors can use placement constraints to target matching workers. See [Operational Visibility](Operational-Visibility.md) and [YAML Reference](YAML-Reference.md).
+
 ## Validation checklist
 
 - Config file path is correct.
@@ -88,9 +110,11 @@ RabbitMQ is required for service communication. Queue names and routing should b
 - Pack, runtime env, artifact, and agent paths are mounted with correct read/write modes.
 - CORS origins match the web UI host.
 - Notifier uses the same JWT secret as the API.
+- Worker and sensor labels/taints match any placement constraints used by packs.
 
 ## Related
 
 - [Configuration Reference](Configuration-Reference.md)
 - [Security Operations](Security-Operations.md)
 - [Docker Operations](Docker-Operations.md)
+- [Operational Visibility](Operational-Visibility.md)

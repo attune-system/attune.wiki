@@ -50,7 +50,7 @@ Valid values: `auto` (default), `volume`, `api`.
 | Pack files (actions, sensors, configs) | Shared `packs_data` volume | `GET /api/v1/internal/packs/{ref}/archive` | API → Worker/Sensor |
 | Artifact files (logs, outputs, data) | Shared `artifacts_data` volume | `PUT/GET /api/v1/internal/files/{path}` | Bidirectional |
 | Execution stdout/stderr logs | Written to shared volume, read by API | Streamed to API via transport | Worker → API |
-| Sensor rotating logs | Written to shared volume | Streamed to API via transport | Sensor → API |
+| Sensor rotating logs | Written as artifact versions on shared volume | Streamed as artifact versions via transport | Sensor → API |
 | Runtime environments (venvs, node_modules) | Shared `runtime_envs` volume | Created locally on the worker | Local only |
 
 ## Setting up a standalone worker
@@ -231,6 +231,48 @@ attune run mypack.train --param epochs=10 \
 
 These placement fields can also be configured as action defaults in the web UI via the **Configure** button on the action detail page.
 
+## Sensor-worker labels and placement
+
+Standalone sensor workers use the same capability vocabulary, but the configuration lives under `sensor`:
+
+```yaml
+sensor:
+  labels:
+    location: edge-site-nyc
+    network: internal
+  taints:
+    - key: dedicated
+      value: sensors
+      effect: no_schedule
+```
+
+Environment override examples:
+
+```bash
+ATTUNE__SENSOR__LABELS__location=edge-site-nyc
+ATTUNE__SENSOR__LABELS__network=internal
+```
+
+Pack sensors can then request a matching sensor worker:
+
+```yaml
+worker_selector:
+  location: edge-site-nyc
+worker_tolerations:
+  - key: dedicated
+    operator: equal
+    value: sensors
+    effect: no_schedule
+worker_affinity:
+  preferred:
+    - weight: 75
+      preference:
+        match_labels:
+          network: internal
+```
+
+The sensor worker evaluates placement before starting or restarting the long-lived sensor process. See [Operational Visibility](Operational-Visibility.md) for the process-health and restart behavior.
+
 ## Pack distribution lifecycle
 
 When a pack is installed, updated, or deleted:
@@ -248,13 +290,15 @@ don't already have locally.
 
 ### Execution artifacts
 
-When a worker creates or updates an artifact file:
+When an action creates or updates a file-backed artifact version:
 
-- **Volume mode**: writes directly to the shared `artifacts_dir`.
-- **API mode**: uploads via `PUT /api/v1/internal/files/{path}` using the worker's JWT.
+- **Volume mode**: the action writes to the shared `artifacts_dir`, and the worker finalizes size metadata after the execution exits.
+- **API mode**: the action writes to the worker-local `$ATTUNE_ARTIFACTS_DIR/{file_path}`. At the end of the execution, the worker copies locally staged file-backed versions to the API with `PUT /api/v1/internal/files/{path}` and then finalizes size metadata.
 
 When any client downloads an artifact, the API reads from its local `artifacts_dir`.
-In API mode the file was already uploaded there by the worker, so it is available immediately.
+In API mode the worker uploads the file during execution finalization, so later tasks and downloads can read it from the API-accessible artifact volume.
+
+File-backed versions allocated with an execution-scoped API token are automatically associated with that execution when the request omits an explicit `execution` id. This lets actions call the allocation endpoint, write to the returned path under `ATTUNE_ARTIFACTS_DIR`, and rely on the worker to discover and finalize the version.
 
 ### Execution logs (stdout / stderr)
 
@@ -269,18 +313,21 @@ Stderr artifacts are created lazily — only when stderr output is actually prod
 ### Sensor logs
 
 Each sensor process gets dedicated rotating log files (`stdout.log` and `stderr.log`).
-These are registered as artifacts with refs like `sensor.{sensor_ref}.stdout`.
+These are registered as file-backed artifact versions with refs like `sensor.{sensor_ref}.stdout`.
 
-- **Volume mode**: written to `{artifacts_dir}/sensors/{sensor_ref}/stdout.log`.
+- **Volume mode**: written to artifact version paths under the shared `artifacts_dir`.
 - **API mode**: streamed to the API via transport.
 
-Rotation defaults: 10 MB per file, 5 rotated files. Configure with:
+Sensor processes also receive `ATTUNE_ARTIFACTS_DIR`. If a standalone sensor creates additional sensor-owned file-backed artifacts locally, the sensor agent copies those files to the API transport when the process stops or exits.
+
+Rotation defaults: 10 MB per segment with 4 retained artifact versions per stream. Configure segment size with:
 
 ```yaml
 artifacts:
-  sensor_log_max_bytes: 10485760   # 10 MB
-  sensor_log_max_files: 5
+   sensor_log_max_bytes: 10485760   # 10 MB
 ```
+
+Action logs default to `days` / `7` via `worker.execution_log_retention_policy` / `worker.execution_log_retention_limit`. Sensor logs default separately to `versions` / `4` because artifact versions are created only when log segments rotate. Both action and sensor rows can override retention with `log_retention_policy` and `log_retention_limit`.
 
 ## Configuration reference
 
@@ -309,7 +356,12 @@ artifacts:
 
   # Sensor log rotation settings
   sensor_log_max_bytes: 10485760   # 10 MB per file
-  sensor_log_max_files: 5          # rotated files to keep
+  sensor_log_max_files: 4          # legacy raw-file fallback only
+
+worker:
+  # Default retention for action stdout/stderr artifact versions
+  execution_log_retention_policy: days
+  execution_log_retention_limit: 7
 ```
 
 Environment variable overrides (double-underscore separator):
@@ -319,7 +371,9 @@ ATTUNE__ARTIFACTS__TRANSPORT=api
 ATTUNE__ARTIFACTS__MAX_UPLOAD_SIZE=104857600
 ATTUNE__ARTIFACTS__FLUSH_INTERVAL_MS=500
 ATTUNE__ARTIFACTS__SENSOR_LOG_MAX_BYTES=10485760
-ATTUNE__ARTIFACTS__SENSOR_LOG_MAX_FILES=5
+ATTUNE__ARTIFACTS__SENSOR_LOG_MAX_FILES=4
+ATTUNE__WORKER__EXECUTION_LOG_RETENTION_POLICY=versions
+ATTUNE__WORKER__EXECUTION_LOG_RETENTION_LIMIT=4
 ATTUNE__PACKS_BASE_DIR=/opt/attune/packs
 ATTUNE__ARTIFACTS_DIR=/opt/attune/artifacts
 ATTUNE__RUNTIME_ENVS_DIR=/opt/attune/runtime_envs
@@ -394,7 +448,7 @@ the PostgreSQL connection to read-heavy queries via a connection pooler like PgB
 | Worker starts but uses `volume` transport | Sentinel file exists at `artifacts_dir/.attune-api-sentinel` | Ensure `artifacts_dir` points to a local (non-shared) directory, or set `artifacts.transport: api` |
 | Pack not synced after upload | `pack.registered` MQ event not received | Check RabbitMQ connectivity; verify the worker's queue bindings |
 | Execution fails with "command not found" | Pack files not yet downloaded | Check worker logs for pack sync errors; increase startup wait time |
-| Artifact download returns 404 | Worker hasn't uploaded the file yet | Check worker logs for transport errors; verify API URL is reachable from the worker |
+| Artifact download returns 404 | Execution is still running, or finalization/upload failed | Check worker logs for artifact finalization or transport errors; verify API URL is reachable from the worker |
 | Sensor logs not visible in UI | Sensor using volume transport but no shared volume | Set `artifacts.transport: api` or ensure sentinel detection picks the right mode |
 | "connection refused" on pack download | `ATTUNE_API_URL` not set or incorrect | Set `ATTUNE_API_URL` to the API's reachable address from the worker's network |
 
