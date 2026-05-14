@@ -1,88 +1,94 @@
 # Attune Manual
 
-Attune is an event-driven automation and orchestration platform. Use this wiki as the operational manual for installing, administering, extending, and operating Attune.
-
 ![Attune web client dashboard](screenshots/Home.png)
 
-## Start here
+## About
 
-| If you are... | Start with | Then read |
-| --- | --- | --- |
-| New to Attune | [What is Attune?](What-is-Attune.md) | [Core Concepts](Core-Concepts.md), [Architecture](Architecture.md) |
-| A site admin | [Admin Quick Start](Admin-Quick-Start.md) | [Configuration](Configuration.md), [SSO Configuration](SSO-Configuration.md), [Permissions and RBAC](Permissions-and-RBAC.md), [Pack Administration](Pack-Administration.md) |
-| A pack developer | [Pack Developer Guide](Pack-Developer-Guide.md) | [Writing Actions](Writing-Actions.md), [Writing Sensors](Writing-Sensors.md), [Writing and Managing Rules](Writing-and-Managing-Rules.md), [Writing Workflows](Writing-Workflows.md) |
-| An SRE/operator | [Deployment Overview](Deployment-Overview.md) | [Docker Operations](Docker-Operations.md), [Kubernetes Operations](Kubernetes-Operations.md), [Operational Visibility](Operational-Visibility.md), [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md) |
-| An automation/API user | [CLI Reference](CLI-Reference.md) | [API Reference](API-Reference.md), [YAML Reference](YAML-Reference.md) |
+Attune is an event-driven automation and orchestration platform for connecting operational events to reliable, auditable action. It helps teams automate infrastructure, application, and workflow tasks by combining sensors, triggers, rules, actions, workflows, queues, artifacts, and human-in-the-loop inquiries.
 
-## Manuals
+Attune is designed for common operational patterns such as:
 
-### Core orientation
+- **Event-driven remediation** - react to alerts, webhooks, timers, queue items, or custom sensor events; run diagnostics or fixes; and preserve the full execution history for review.
+- **Human-guided automation** - pause workflows for approvals or input, assign inquiries to users, and resume execution with the submitted response.
+- **Workflow orchestration** - compose actions from one or more packs into branching, retryable, data-driven workflows with typed parameters, secrets, and artifacts.
+- **Business work queues** - accept durable work items, lease them to controlled execution batches, retry failures according to queue policy, and keep queue state visible to operators.
+- **Agent-assisted operations** - run CLI, MCP, and execution-scoped API interactions from workers or injected agents without distributing broad credentials.
 
-- [What is Attune?](What-is-Attune.md)
-- [Architecture](Architecture.md)
-- [Core Concepts](Core-Concepts.md)
+The core automation content is stored as pack files and YAML definitions, so actions, sensors, rules, workflows, queues, runtimes, and schemas can be reviewed, versioned, shared, and deployed like application code.
 
-### Site administration
 
-- [Admin Quick Start](Admin-Quick-Start.md)
-- [Configuration](Configuration.md)
-- [Authentication and Identity](Authentication-and-Identity.md)
-- [SSO Configuration](SSO-Configuration.md)
-- [Permissions and RBAC](Permissions-and-RBAC.md)
-- [Pack Administration](Pack-Administration.md)
-- [Queue Administration](Queue-Administration.md)
-- [Artifact Administration](Artifact-Administration.md)
-- [User and Team Operations](User-and-Team-Operations.md)
+## How it Works
 
-### Pack development
+```mermaid
+flowchart TD
+    subgraph Clients
+        direction LR
+        WebUI["Web UI"]
+        CLI["attune CLI"]
+        MCP["attune-mcp"]
+    end
 
-- [Pack Developer Guide](Pack-Developer-Guide.md)
-- [Writing Actions](Writing-Actions.md)
-- [Writing Sensors](Writing-Sensors.md)
-- [Writing and Managing Rules](Writing-and-Managing-Rules.md)
-- [Writing Workflows](Writing-Workflows.md)
-- [Using Pack Actions in Workflows](Using-Pack-Actions-in-Workflows.md)
-- [Pack Testing and Release](Pack-Testing-and-Release.md)
-- [Runtime Environments](Runtime-Environments.md)
+    subgraph Platform
+        direction LR
+        API["attune-api"]
+        Executor["attune-executor"]
+        Worker["attune-worker / attune-agent"]
+        Sensor["attune-sensor / sensor agent"]
+        Notifier["attune-notifier"]
+        Supervisor["attune-supervisor"]
+    end
 
-### SRE and operations
+    subgraph Infrastructure
+        direction LR
+        PG[("PostgreSQL / TimescaleDB")]
+        RMQ{{"RabbitMQ"}}
+        Files[/"Packs, runtimes, artifacts"/]
+    end
 
-- [Deployment Overview](Deployment-Overview.md)
-- [Docker Operations](Docker-Operations.md)
-- [Kubernetes Operations](Kubernetes-Operations.md)
-- [Operational Visibility](Operational-Visibility.md)
-- [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md)
-- [Backup and Recovery](Backup-and-Recovery.md)
-- [Performance and Scaling](Performance-and-Scaling.md)
-- [Security Operations](Security-Operations.md)
+    WebUI -->|HTTP| API
+    CLI -->|HTTP| API
+    MCP -->|HTTP| API
+    WebUI -->|WebSocket| Notifier
 
-### Reference
+    Sensor -->|events| API
+    API -->|requests work| RMQ
+    Executor -->|schedules work| RMQ
+    Worker -->|runs actions| RMQ
+    Notifier -->|LISTEN/NOTIFY| PG
+    Supervisor -->|retention and repair| PG
 
-- [CLI Reference](CLI-Reference.md)
-- [API Reference](API-Reference.md)
-- [Configuration Reference](Configuration-Reference.md)
-- [YAML Reference](YAML-Reference.md)
-- [Glossary](Glossary.md)
-- [Troubleshooting Index](Troubleshooting-Index.md)
-- [Wiki Maintenance](Wiki-Maintenance.md)
+    API --> PG
+    Executor --> PG
+    Worker --> PG
+    Sensor --> PG
 
-## Find common tasks
+    API --> Files
+    Worker --> Files
+    Sensor --> Files
+```
 
-| Task | Page |
-| --- | --- |
-| Start a local Docker environment | [Admin Quick Start](Admin-Quick-Start.md) |
-| Configure production secrets | [Configuration](Configuration.md) |
-| Add users or identity providers | [Authentication and Identity](Authentication-and-Identity.md), [SSO Configuration](SSO-Configuration.md) |
-| Grant access to users or agents | [Permissions and RBAC](Permissions-and-RBAC.md) |
-| Install a pack from an index or Git repository | [Pack Administration](Pack-Administration.md) |
-| Write an action that accepts secrets safely | [Writing Actions](Writing-Actions.md) |
-| Write a sensor and emit events | [Writing Sensors](Writing-Sensors.md) |
-| Connect events to actions with rules | [Writing and Managing Rules](Writing-and-Managing-Rules.md) |
-| Build a workflow from actions in multiple packs | [Using Pack Actions in Workflows](Using-Pack-Actions-in-Workflows.md) |
-| Operate queues and retry failed work | [Queue Administration](Queue-Administration.md) |
-| Troubleshoot workers, sensors, or RabbitMQ queues | [Operational Visibility](Operational-Visibility.md), [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md) |
-| Run Attune on Kubernetes | [Kubernetes Operations](Kubernetes-Operations.md) |
-| Use the CLI or MCP server | [CLI Reference](CLI-Reference.md) |
+Attune connects external systems to internal automation through loosely coupled services. Sensors and API clients create events; the executor evaluates rules and queues work; workers and agents run actions; workflows coordinate multi-step automation; and the API, CLI, web UI, and MCP server expose the platform to users and automation clients.
+
+- **Sensors** watch external systems, timers, files, webhooks, or other inputs and emit Attune events when something meaningful happens.
+- **Triggers** define event types. Rules subscribe to triggers and use event payloads to decide what automation should run.
+- **Rules** map triggers to actions or workflow actions. They can filter events, render event data into action parameters, and attribute automated work to the owning identity.
+- **Actions** are executable units of automation. They may be shell, Python, Node.js, native binaries, or other runtime-backed scripts, and they can be run manually through the API/CLI or automatically through rules, workflows, and queues.
+- **Workflows** stitch actions together into larger automations with transitions, retries, delays, `with_items` fan-out, publish variables, inquiries, and type-preserving templates.
+- **Work queues** provide durable business queues for automation that should be accepted now and dispatched later under concurrency, batching, coalescing, and retry policies.
+- **Packs** are the unit of automation content. A pack groups related actions, sensors, triggers, rules, workflows, queues, runtimes, schemas, and configuration.
+- **Workers and agents** execute actions. Standard workers run known runtime sets, while the universal Attune agent can be injected into arbitrary containers and auto-detect available runtimes.
+- **Artifacts** capture execution outputs such as logs, files, progress updates, URLs, images, and data tables. Retention policies keep artifact storage bounded.
+- **Audit and retention services** record security-relevant activity and keep runtime metadata manageable. The supervisor service applies runtime database retention and corrective maintenance so events, executions, audit rows, queue runtime data, workers, and related operational state do not grow forever.
+
+Attune uses PostgreSQL/TimescaleDB for durable runtime state and time-series history, RabbitMQ for asynchronous work dispatch, and WebSocket notifications for real-time UI updates. Services are modular and can be run with Docker Compose, Kubernetes, or Linux packages depending on deployment needs.
+
+## What's Next?
+
+- Install a local system with [Admin Quick Start](Admin-Quick-Start.md), [Docker Operations](Docker-Operations.md), or [Linux Package Installation](Linux-Package-Installation.md).
+- Learn the building blocks in [What is Attune?](What-is-Attune.md), [Core Concepts](Core-Concepts.md), and [Architecture](Architecture.md).
+- Create automation content with [Pack Developer Guide](Pack-Developer-Guide.md), [Writing Actions](Writing-Actions.md), [Writing Sensors](Writing-Sensors.md), [Writing and Managing Rules](Writing-and-Managing-Rules.md), and [Writing Workflows](Writing-Workflows.md).
+- Operate the platform with [Operational Visibility](Operational-Visibility.md), [Supervisor Operations](Supervisor-Operations.md), [Queue Administration](Queue-Administration.md), and [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md).
+- Integrate external tools through the [CLI Reference](CLI-Reference.md), [API Reference](API-Reference.md), and [YAML Reference](YAML-Reference.md).
 
 ## Maintenance note
 
