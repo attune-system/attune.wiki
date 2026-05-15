@@ -66,12 +66,12 @@ Agent workers download or mount the statically linked `attune-agent`, auto-detec
 
 | Task | Page |
 | --- | --- |
-| Configure secrets and paths | [Configuration](Configuration.md) |
-| Configure auth providers | [Authentication and Identity](Authentication-and-Identity.md) |
-| Grant access | [Permissions and RBAC](Permissions-and-RBAC.md) |
-| Install packs | [Pack Administration](Pack-Administration.md) |
-| Operate queues | [Queue Administration](Queue-Administration.md) |
-| Inspect artifacts | [Artifact Administration](Artifact-Administration.md) |
+| Configure secrets and paths | [Configuration](Configuration) |
+| Configure auth providers | [Authentication and Identity](Authentication-and-Identity) |
+| Grant access | [Permissions and RBAC](Permissions-and-RBAC) |
+| Install packs | [Pack Administration](Pack-Administration) |
+| Operate queues | [Queue Administration](Queue-Administration) |
+| Inspect artifacts | [Artifact Administration](Artifact-Administration) |
 
 ## Shutdown
 

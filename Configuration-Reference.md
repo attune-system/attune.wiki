@@ -57,8 +57,8 @@ ATTUNE__SENSOR__LABELS__location=edge-site-nyc
 
 Some legacy environment names may be supported by specific binaries, but new deployments should prefer the `ATTUNE__...` nested format.
 
-See [SSO Configuration](SSO-Configuration.md) for `security.oidc`, `security.ldap`, and `security.login_page` examples for Docker Compose and Kubernetes.
-See [Supervisor Operations](Supervisor-Operations.md) for runtime retention targets, guardrails, API/web management, RBAC, and audit events.
+See [SSO Configuration](SSO-Configuration) for `security.oidc`, `security.ldap`, and `security.login_page` examples for Docker Compose and Kubernetes.
+See [Supervisor Operations](Supervisor-Operations) for runtime retention targets, guardrails, API/web management, RBAC, and audit events.
 
 ## Production required settings
 
@@ -72,7 +72,7 @@ See [Supervisor Operations](Supervisor-Operations.md) for runtime retention targ
 
 ## Related
 
-- [Configuration](Configuration.md)
-- [Supervisor Operations](Supervisor-Operations.md)
-- [Security Operations](Security-Operations.md)
-- [Deployment Overview](Deployment-Overview.md)
+- [Configuration](Configuration)
+- [Supervisor Operations](Supervisor-Operations)
+- [Security Operations](Security-Operations)
+- [Deployment Overview](Deployment-Overview)

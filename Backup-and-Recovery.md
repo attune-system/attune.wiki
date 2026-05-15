@@ -67,6 +67,6 @@ validate smoke workflows
 
 ## Related
 
-- [Security Operations](Security-Operations.md)
-- [Docker Operations](Docker-Operations.md)
-- [Kubernetes Operations](Kubernetes-Operations.md)
+- [Security Operations](Security-Operations)
+- [Docker Operations](Docker-Operations)
+- [Kubernetes Operations](Kubernetes-Operations)

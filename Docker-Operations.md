@@ -74,6 +74,6 @@ docker compose down
 
 ## Related
 
-- [Admin Quick Start](Admin-Quick-Start.md)
-- [Runtime Environments](Runtime-Environments.md)
-- [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md)
+- [Admin Quick Start](Admin-Quick-Start)
+- [Runtime Environments](Runtime-Environments)
+- [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting)

@@ -88,6 +88,6 @@ For AI agent tasks:
 
 ## Related
 
-- [Writing Workflows](Writing-Workflows.md)
-- [Permissions and RBAC](Permissions-and-RBAC.md)
-- [CLI Reference](CLI-Reference.md)
+- [Writing Workflows](Writing-Workflows)
+- [Permissions and RBAC](Permissions-and-RBAC)
+- [CLI Reference](CLI-Reference)

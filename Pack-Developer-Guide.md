@@ -165,7 +165,7 @@ Actions should:
 - Declare `default_execution_permission_set_refs` only when the action needs Attune API access.
 - Use worker placement constraints only when required.
 
-See [Writing Actions](Writing-Actions.md).
+See [Writing Actions](Writing-Actions).
 
 ## Sensors
 
@@ -176,7 +176,7 @@ Sensors should:
 - Keep external polling backoff and failure handling explicit.
 - Avoid embedding credentials in sensor YAML.
 
-See [Writing Sensors](Writing-Sensors.md).
+See [Writing Sensors](Writing-Sensors).
 
 ## Workflows
 
@@ -189,7 +189,7 @@ actions/workflows/deploy.workflow.yaml
 
 The action YAML owns action metadata. The workflow YAML owns only the graph: `version`, `vars`, `tasks`, and `output_map`.
 
-See [Writing Workflows](Writing-Workflows.md).
+See [Writing Workflows](Writing-Workflows).
 
 ## Queues
 
@@ -208,6 +208,6 @@ Pack-owned queues live under `queues/*.yaml`. They can validate item payloads, s
 
 ## Related
 
-- [Pack Administration](Pack-Administration.md)
-- [Writing Actions](Writing-Actions.md)
-- [Runtime Environments](Runtime-Environments.md)
+- [Pack Administration](Pack-Administration)
+- [Writing Actions](Writing-Actions)
+- [Runtime Environments](Runtime-Environments)

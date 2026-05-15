@@ -73,5 +73,5 @@ PY
 
 ## Related
 
-- [Home](Home.md)
-- [Glossary](Glossary.md)
+- [Home](Home)
+- [Glossary](Glossary)

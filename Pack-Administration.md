@@ -84,7 +84,7 @@ By default, pack upload extraction rejects unsafe archive entries such as path t
 
 ## Related
 
-- [Pack Developer Guide](Pack-Developer-Guide.md)
-- [Pack Testing and Release](Pack-Testing-and-Release.md)
-- [Runtime Environments](Runtime-Environments.md)
-- [CLI Reference](CLI-Reference.md)
+- [Pack Developer Guide](Pack-Developer-Guide)
+- [Pack Testing and Release](Pack-Testing-and-Release)
+- [Runtime Environments](Runtime-Environments)
+- [CLI Reference](CLI-Reference)

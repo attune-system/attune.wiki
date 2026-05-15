@@ -138,6 +138,6 @@ Server messages are tagged with `type`, such as `welcome`, `notification`, or `e
 
 ## Related
 
-- [CLI Reference](CLI-Reference.md)
-- [Authentication and Identity](Authentication-and-Identity.md)
-- [Permissions and RBAC](Permissions-and-RBAC.md)
+- [CLI Reference](CLI-Reference)
+- [Authentication and Identity](Authentication-and-Identity)
+- [Permissions and RBAC](Permissions-and-RBAC)

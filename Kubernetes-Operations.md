@@ -64,6 +64,6 @@ Rust binary bundles are published through Gitea generic packages rather than ORA
 
 ## Related
 
-- [Deployment Overview](Deployment-Overview.md)
-- [Runtime Environments](Runtime-Environments.md)
-- [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md)
+- [Deployment Overview](Deployment-Overview)
+- [Runtime Environments](Runtime-Environments)
+- [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting)

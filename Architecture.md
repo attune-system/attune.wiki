@@ -116,7 +116,7 @@ flowchart TD
 | --- | --- |
 | PostgreSQL 16+ with TimescaleDB | Primary data store, event and history hypertables, audit data, workflow/queue state, and LISTEN/NOTIFY. |
 | RabbitMQ 3.12+ | Asynchronous work dispatch between API, executor, worker, and sensor services. |
-| Shared volumes | Pack files, runtime environments, artifacts, agent binaries, and service logs. Optional for workers/sensors - see [Standalone Workers and Sensors](Standalone-Workers-and-Sensors.md). |
+| Shared volumes | Pack files, runtime environments, artifacts, agent binaries, and service logs. Optional for workers/sensors - see [Standalone Workers and Sensors](Standalone-Workers-and-Sensors). |
 
 ## Runtime flow
 
@@ -257,7 +257,7 @@ Tokens in query strings are intentionally not accepted. Mid-connection token exp
 
 ## Next
 
-- [Core Concepts](Core-Concepts.md)
-- [Deployment Overview](Deployment-Overview.md)
-- [Operational Visibility](Operational-Visibility.md)
-- [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md)
+- [Core Concepts](Core-Concepts)
+- [Deployment Overview](Deployment-Overview)
+- [Operational Visibility](Operational-Visibility)
+- [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting)

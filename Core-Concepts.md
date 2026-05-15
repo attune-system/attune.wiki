@@ -109,7 +109,7 @@ The reserved execution permission ref `standard` grants only action/pack-scoped 
 
 ## Next
 
-- [Permissions and RBAC](Permissions-and-RBAC.md)
-- [Pack Developer Guide](Pack-Developer-Guide.md)
-- [Writing Workflows](Writing-Workflows.md)
-- [Operational Visibility](Operational-Visibility.md)
+- [Permissions and RBAC](Permissions-and-RBAC)
+- [Pack Developer Guide](Pack-Developer-Guide)
+- [Writing Workflows](Writing-Workflows)
+- [Operational Visibility](Operational-Visibility)

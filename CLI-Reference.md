@@ -188,6 +188,6 @@ Direct event creation is intentionally not exposed through MCP.
 
 ## Related
 
-- [API Reference](API-Reference.md)
-- [Permissions and RBAC](Permissions-and-RBAC.md)
-- [Using Pack Actions in Workflows](Using-Pack-Actions-in-Workflows.md)
+- [API Reference](API-Reference)
+- [Permissions and RBAC](Permissions-and-RBAC)
+- [Using Pack Actions in Workflows](Using-Pack-Actions-in-Workflows)

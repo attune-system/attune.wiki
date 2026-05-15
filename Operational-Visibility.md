@@ -132,8 +132,8 @@ Sensor workers advertise labels and taints through `sensor.labels` and `sensor.t
 
 ## Related
 
-- [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md)
-- [Supervisor Operations](Supervisor-Operations.md)
-- [Standalone Workers and Sensors](Standalone-Workers-and-Sensors.md)
-- [Writing Sensors](Writing-Sensors.md)
-- [YAML Reference](YAML-Reference.md)
+- [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting)
+- [Supervisor Operations](Supervisor-Operations)
+- [Standalone Workers and Sensors](Standalone-Workers-and-Sensors)
+- [Writing Sensors](Writing-Sensors)
+- [YAML Reference](YAML-Reference)

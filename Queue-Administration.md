@@ -255,6 +255,6 @@ These are normal Attune events, so rules can subscribe to them for notifications
 
 ## Related
 
-- [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md)
-- [API Reference](API-Reference.md)
-- [YAML Reference](YAML-Reference.md)
+- [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting)
+- [API Reference](API-Reference)
+- [YAML Reference](YAML-Reference)

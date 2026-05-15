@@ -117,7 +117,7 @@ attune artifact list --execution <id>
 
 ## Related
 
-- [Troubleshooting Index](Troubleshooting-Index.md)
-- [Operational Visibility](Operational-Visibility.md)
-- [Queue Administration](Queue-Administration.md)
-- [Artifact Administration](Artifact-Administration.md)
+- [Troubleshooting Index](Troubleshooting-Index)
+- [Operational Visibility](Operational-Visibility)
+- [Queue Administration](Queue-Administration)
+- [Artifact Administration](Artifact-Administration)

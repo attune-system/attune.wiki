@@ -163,6 +163,6 @@ Do not run AI agents with full user access unless the workflow intentionally del
 
 ## Related
 
-- [Authentication and Identity](Authentication-and-Identity.md)
-- [Writing Actions](Writing-Actions.md)
-- [Using Pack Actions in Workflows](Using-Pack-Actions-in-Workflows.md)
+- [Authentication and Identity](Authentication-and-Identity)
+- [Writing Actions](Writing-Actions)
+- [Using Pack Actions in Workflows](Using-Pack-Actions-in-Workflows)

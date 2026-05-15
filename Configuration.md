@@ -70,7 +70,7 @@ Local username/password auth is available when authentication is enabled; `secur
 
 The login page can show or hide local, OIDC, and LDAP methods through `security.login_page`.
 
-For complete Docker Compose and Kubernetes examples, see [SSO Configuration](SSO-Configuration.md).
+For complete Docker Compose and Kubernetes examples, see [SSO Configuration](SSO-Configuration).
 
 ## Database configuration
 
@@ -100,7 +100,7 @@ sensor:
       effect: no_schedule
 ```
 
-Pack actions and sensors can use placement constraints to target matching workers. See [Operational Visibility](Operational-Visibility.md) and [YAML Reference](YAML-Reference.md).
+Pack actions and sensors can use placement constraints to target matching workers. See [Operational Visibility](Operational-Visibility) and [YAML Reference](YAML-Reference).
 
 ## Validation checklist
 
@@ -114,7 +114,7 @@ Pack actions and sensors can use placement constraints to target matching worker
 
 ## Related
 
-- [Configuration Reference](Configuration-Reference.md)
-- [Security Operations](Security-Operations.md)
-- [Docker Operations](Docker-Operations.md)
-- [Operational Visibility](Operational-Visibility.md)
+- [Configuration Reference](Configuration-Reference)
+- [Security Operations](Security-Operations)
+- [Docker Operations](Docker-Operations)
+- [Operational Visibility](Operational-Visibility)

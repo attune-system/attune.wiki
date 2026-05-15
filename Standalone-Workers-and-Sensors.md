@@ -141,7 +141,7 @@ entrypoint:
 
 For Kubernetes agent workers without shared PVCs, the `emptyDir` init-container
 pattern already works as a standalone setup — the worker has only its own
-local storage. See [Kubernetes Operations](Kubernetes-Operations.md) for
+local storage. See [Kubernetes Operations](Kubernetes-Operations) for
 the Helm values.
 
 ## Setting up a standalone sensor
@@ -271,7 +271,7 @@ worker_affinity:
           network: internal
 ```
 
-The sensor worker evaluates placement before starting or restarting the long-lived sensor process. See [Operational Visibility](Operational-Visibility.md) for the process-health and restart behavior.
+The sensor worker evaluates placement before starting or restarting the long-lived sensor process. See [Operational Visibility](Operational-Visibility) for the process-health and restart behavior.
 
 ## Pack distribution lifecycle
 
@@ -454,9 +454,9 @@ the PostgreSQL connection to read-heavy queries via a connection pooler like PgB
 
 ## See also
 
-- [Architecture](Architecture.md) — service overview and runtime flow
-- [Deployment Overview](Deployment-Overview.md) — deployment topology and startup order
-- [Docker Operations](Docker-Operations.md) — Docker Compose configuration
-- [Kubernetes Operations](Kubernetes-Operations.md) — Helm chart and agent workers
-- [Configuration Reference](Configuration-Reference.md) — full config YAML reference
-- [Artifact Administration](Artifact-Administration.md) — artifact storage and retention
+- [Architecture](Architecture) — service overview and runtime flow
+- [Deployment Overview](Deployment-Overview) — deployment topology and startup order
+- [Docker Operations](Docker-Operations) — Docker Compose configuration
+- [Kubernetes Operations](Kubernetes-Operations) — Helm chart and agent workers
+- [Configuration Reference](Configuration-Reference) — full config YAML reference
+- [Artifact Administration](Artifact-Administration) — artifact storage and retention

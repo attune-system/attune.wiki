@@ -42,6 +42,6 @@
 
 ## Related
 
-- [Core Concepts](Core-Concepts.md)
-- [Architecture](Architecture.md)
-- [Operational Visibility](Operational-Visibility.md)
+- [Core Concepts](Core-Concepts)
+- [Architecture](Architecture)
+- [Operational Visibility](Operational-Visibility)

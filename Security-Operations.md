@@ -82,6 +82,6 @@ Run AI agents with execution-scoped tokens, not full user credentials. Prefer:
 
 ## Related
 
-- [Permissions and RBAC](Permissions-and-RBAC.md)
-- [Authentication and Identity](Authentication-and-Identity.md)
-- [Backup and Recovery](Backup-and-Recovery.md)
+- [Permissions and RBAC](Permissions-and-RBAC)
+- [Authentication and Identity](Authentication-and-Identity)
+- [Backup and Recovery](Backup-and-Recovery)

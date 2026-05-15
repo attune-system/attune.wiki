@@ -193,6 +193,6 @@ Use `--detect-only` to inspect what the agent would detect.
 
 ## Related
 
-- [Writing Actions](Writing-Actions.md)
-- [Writing Sensors](Writing-Sensors.md)
-- [Docker Operations](Docker-Operations.md)
+- [Writing Actions](Writing-Actions)
+- [Writing Sensors](Writing-Sensors)
+- [Docker Operations](Docker-Operations)

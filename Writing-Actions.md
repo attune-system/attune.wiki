@@ -499,6 +499,6 @@ For sensitive files, set private visibility.
 
 ## Related
 
-- [Runtime Environments](Runtime-Environments.md)
-- [Permissions and RBAC](Permissions-and-RBAC.md)
-- [Artifact Administration](Artifact-Administration.md)
+- [Runtime Environments](Runtime-Environments)
+- [Permissions and RBAC](Permissions-and-RBAC)
+- [Artifact Administration](Artifact-Administration)

@@ -243,6 +243,6 @@ next:
 
 ## Related
 
-- [Using Pack Actions in Workflows](Using-Pack-Actions-in-Workflows.md)
-- [Permissions and RBAC](Permissions-and-RBAC.md)
-- [YAML Reference](YAML-Reference.md)
+- [Using Pack Actions in Workflows](Using-Pack-Actions-in-Workflows)
+- [Permissions and RBAC](Permissions-and-RBAC)
+- [YAML Reference](YAML-Reference)

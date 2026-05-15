@@ -29,7 +29,7 @@ attune auth logout
 
 OIDC supports browser redirect login with PKCE, ID token validation, optional userinfo enrichment, and provider logout when configured. Identities are matched by issuer and subject in identity attributes.
 
-Use OIDC when users already authenticate through an enterprise identity provider. See [SSO Configuration](SSO-Configuration.md) for Docker Compose and Kubernetes examples.
+Use OIDC when users already authenticate through an enterprise identity provider. See [SSO Configuration](SSO-Configuration) for Docker Compose and Kubernetes examples.
 
 ## LDAP
 
@@ -77,7 +77,7 @@ Access tokens expire. Clients should refresh and retry. WebSocket clients are di
 
 ## Related
 
-- [Permissions and RBAC](Permissions-and-RBAC.md)
-- [SSO Configuration](SSO-Configuration.md)
-- [Security Operations](Security-Operations.md)
-- [CLI Reference](CLI-Reference.md)
+- [Permissions and RBAC](Permissions-and-RBAC)
+- [SSO Configuration](SSO-Configuration)
+- [Security Operations](Security-Operations)
+- [CLI Reference](CLI-Reference)

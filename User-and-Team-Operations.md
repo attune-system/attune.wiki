@@ -71,6 +71,6 @@ Sensitive operations emit semantic audit events. Review audit logs for:
 
 ## Related
 
-- [Authentication and Identity](Authentication-and-Identity.md)
-- [Permissions and RBAC](Permissions-and-RBAC.md)
-- [Security Operations](Security-Operations.md)
+- [Authentication and Identity](Authentication-and-Identity)
+- [Permissions and RBAC](Permissions-and-RBAC)
+- [Security Operations](Security-Operations)

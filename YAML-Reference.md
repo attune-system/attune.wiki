@@ -569,10 +569,10 @@ parameters:
 
 ## Related
 
-- [Pack Developer Guide](Pack-Developer-Guide.md)
-- [Writing Actions](Writing-Actions.md)
-- [Writing Sensors](Writing-Sensors.md)
-- [Writing and Managing Rules](Writing-and-Managing-Rules.md)
-- [Writing Workflows](Writing-Workflows.md)
-- [Queue Administration](Queue-Administration.md)
-- [Permissions and RBAC](Permissions-and-RBAC.md)
+- [Pack Developer Guide](Pack-Developer-Guide)
+- [Writing Actions](Writing-Actions)
+- [Writing Sensors](Writing-Sensors)
+- [Writing and Managing Rules](Writing-and-Managing-Rules)
+- [Writing Workflows](Writing-Workflows)
+- [Queue Administration](Queue-Administration)
+- [Permissions and RBAC](Permissions-and-RBAC)

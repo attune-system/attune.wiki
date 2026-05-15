@@ -135,7 +135,7 @@ No audit row is emitted for a retention target with zero candidates in normal mo
 
 ## Related
 
-- [Configuration Reference](Configuration-Reference.md)
-- [Operational Visibility](Operational-Visibility.md)
-- [Docker Operations](Docker-Operations.md)
-- [Kubernetes Operations](Kubernetes-Operations.md)
+- [Configuration Reference](Configuration-Reference)
+- [Operational Visibility](Operational-Visibility)
+- [Docker Operations](Docker-Operations)
+- [Kubernetes Operations](Kubernetes-Operations)

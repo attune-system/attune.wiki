@@ -70,6 +70,6 @@ attune artifact version list 1
 
 ## Related
 
-- [Permissions and RBAC](Permissions-and-RBAC.md)
-- [Writing Actions](Writing-Actions.md)
-- [Backup and Recovery](Backup-and-Recovery.md)
+- [Permissions and RBAC](Permissions-and-RBAC)
+- [Writing Actions](Writing-Actions)
+- [Backup and Recovery](Backup-and-Recovery)

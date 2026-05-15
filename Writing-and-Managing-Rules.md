@@ -129,7 +129,7 @@ conditions:
   expression: "{{ event.payload.severity == \"critical\" and event.payload.environment in [\"prod\", \"dr\"] }}"
 ```
 
-Expression conditions use the same expression engine as workflows for operators and built-in functions, except workflow-status helpers such as `result()`, `succeeded()`, `failed()`, and `timed_out()` are not meaningful in event-rule conditions. See [Writing Workflows](Writing-Workflows.md#template-operators) for the operator and function reference.
+Expression conditions use the same expression engine as workflows for operators and built-in functions, except workflow-status helpers such as `result()`, `succeeded()`, `failed()`, and `timed_out()` are not meaningful in event-rule conditions. See [Writing Workflows](Writing-Workflows#template-operators) for the operator and function reference.
 
 ### Condition array
 
@@ -276,8 +276,8 @@ Current API write paths for create, update, and delete check the corresponding r
 
 ## Related
 
-- [Writing Sensors](Writing-Sensors.md)
-- [Writing Actions](Writing-Actions.md)
-- [Writing Workflows](Writing-Workflows.md)
-- [Permissions and RBAC](Permissions-and-RBAC.md)
-- [API Reference](API-Reference.md)
+- [Writing Sensors](Writing-Sensors)
+- [Writing Actions](Writing-Actions)
+- [Writing Workflows](Writing-Workflows)
+- [Permissions and RBAC](Permissions-and-RBAC)
+- [API Reference](API-Reference)

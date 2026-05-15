@@ -84,11 +84,11 @@ Attune uses PostgreSQL/TimescaleDB for durable runtime state and time-series his
 
 ## What's Next?
 
-- Install a local system with [Admin Quick Start](Admin-Quick-Start.md), [Docker Operations](Docker-Operations.md), or [Linux Package Installation](Linux-Package-Installation.md).
-- Learn the building blocks in [What is Attune?](What-is-Attune.md), [Core Concepts](Core-Concepts.md), and [Architecture](Architecture.md).
-- Create automation content with [Pack Developer Guide](Pack-Developer-Guide.md), [Writing Actions](Writing-Actions.md), [Writing Sensors](Writing-Sensors.md), [Writing and Managing Rules](Writing-and-Managing-Rules.md), and [Writing Workflows](Writing-Workflows.md).
-- Operate the platform with [Operational Visibility](Operational-Visibility.md), [Supervisor Operations](Supervisor-Operations.md), [Queue Administration](Queue-Administration.md), and [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md).
-- Integrate external tools through the [CLI Reference](CLI-Reference.md), [API Reference](API-Reference.md), and [YAML Reference](YAML-Reference.md).
+- Install a local system with [Admin Quick Start](Admin-Quick-Start), [Docker Operations](Docker-Operations), or [Linux Package Installation](Linux-Package-Installation).
+- Learn the building blocks in [What is Attune?](What-is-Attune), [Core Concepts](Core-Concepts), and [Architecture](Architecture).
+- Create automation content with [Pack Developer Guide](Pack-Developer-Guide), [Writing Actions](Writing-Actions), [Writing Sensors](Writing-Sensors), [Writing and Managing Rules](Writing-and-Managing-Rules), and [Writing Workflows](Writing-Workflows).
+- Operate the platform with [Operational Visibility](Operational-Visibility), [Supervisor Operations](Supervisor-Operations), [Queue Administration](Queue-Administration), and [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting).
+- Integrate external tools through the [CLI Reference](CLI-Reference), [API Reference](API-Reference), and [YAML Reference](YAML-Reference).
 
 ## Maintenance note
 

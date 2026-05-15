@@ -263,8 +263,8 @@ After changing SSO configuration:
 
 ## Related
 
-- [Authentication and Identity](Authentication-and-Identity.md)
-- [Configuration](Configuration.md)
-- [Configuration Reference](Configuration-Reference.md)
-- [Docker Operations](Docker-Operations.md)
-- [Kubernetes Operations](Kubernetes-Operations.md)
+- [Authentication and Identity](Authentication-and-Identity)
+- [Configuration](Configuration)
+- [Configuration Reference](Configuration-Reference)
+- [Docker Operations](Docker-Operations)
+- [Kubernetes Operations](Kubernetes-Operations)

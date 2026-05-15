@@ -81,6 +81,6 @@ Docker builds use optimized Dockerfiles with selective crate copying and BuildKi
 
 ## Related
 
-- [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting.md)
-- [Queue Administration](Queue-Administration.md)
-- [Deployment Overview](Deployment-Overview.md)
+- [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting)
+- [Queue Administration](Queue-Administration)
+- [Deployment Overview](Deployment-Overview)

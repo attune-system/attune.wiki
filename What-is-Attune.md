@@ -65,6 +65,6 @@ Workflow execution requested
 
 ## Next
 
-- [Core Concepts](Core-Concepts.md)
-- [Architecture](Architecture.md)
-- [Admin Quick Start](Admin-Quick-Start.md)
+- [Core Concepts](Core-Concepts)
+- [Architecture](Architecture)
+- [Admin Quick Start](Admin-Quick-Start)

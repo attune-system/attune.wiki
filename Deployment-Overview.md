@@ -6,7 +6,7 @@ Attune can run with Docker Compose for local/single-host deployments or with Hel
 
 - PostgreSQL 16+ with TimescaleDB 2.17+.
 - RabbitMQ 3.12+.
-- Shared storage for packs, artifacts, and runtime environments. Docker Compose also uses an `agent_bin` volume; Kubernetes agent pools copy agent binaries into pod-local `emptyDir` volumes with an init container. Shared storage is optional for workers and sensors — they can operate in [standalone mode](Standalone-Workers-and-Sensors.md) using HTTP-based transport.
+- Shared storage for packs, artifacts, and runtime environments. Docker Compose also uses an `agent_bin` volume; Kubernetes agent pools copy agent binaries into pod-local `emptyDir` volumes with an init container. Shared storage is optional for workers and sensors — they can operate in [standalone mode](Standalone-Workers-and-Sensors) using HTTP-based transport.
 - TLS termination and trusted network routing for API/Web UI/notifier.
 
 ## Service deployment order
@@ -104,6 +104,6 @@ Rust Dockerfiles use BuildKit cache mounts and set a larger `RUST_MIN_STACK` dur
 
 ## Related
 
-- [Docker Operations](Docker-Operations.md)
-- [Kubernetes Operations](Kubernetes-Operations.md)
-- [Security Operations](Security-Operations.md)
+- [Docker Operations](Docker-Operations)
+- [Kubernetes Operations](Kubernetes-Operations)
+- [Security Operations](Security-Operations)

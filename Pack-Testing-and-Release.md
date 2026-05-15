@@ -64,6 +64,6 @@ For registry/index publishing, provide enough metadata for admins to decide whet
 
 ## Related
 
-- [Pack Developer Guide](Pack-Developer-Guide.md)
-- [Pack Administration](Pack-Administration.md)
-- [Runtime Environments](Runtime-Environments.md)
+- [Pack Developer Guide](Pack-Developer-Guide)
+- [Pack Administration](Pack-Administration)
+- [Runtime Environments](Runtime-Environments)
