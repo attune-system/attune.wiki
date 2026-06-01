@@ -166,6 +166,8 @@ attune artifact version download 1 2 -o ./v2.log
 
 `attune-mcp` exposes curated tools for actions, workflows, executions, queues, artifacts, events, and inquiries.
 
+For local IDE, editor, and AI agent configuration, see [MCP Server Local Setup](MCP-Server-Local-Setup).
+
 Stdio:
 
 ```bash
@@ -190,4 +192,5 @@ Direct event creation is intentionally not exposed through MCP.
 
 - [API Reference](API-Reference)
 - [Permissions and RBAC](Permissions-and-RBAC)
+- [MCP Server Local Setup](MCP-Server-Local-Setup)
 - [Using Pack Actions in Workflows](Using-Pack-Actions-in-Workflows)

@@ -45,6 +45,7 @@
 ## Reference
 
 - [CLI Reference](CLI-Reference)
+- [MCP Server Local Setup](MCP-Server-Local-Setup)
 - [API Reference](API-Reference)
 - [Configuration Reference](Configuration-Reference)
 - [YAML Reference](YAML-Reference)

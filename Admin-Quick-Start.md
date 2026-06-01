@@ -52,6 +52,8 @@ docker compose --profile mcp up -d mcp
 
 It serves MCP over HTTP on port `8090` and can also run over stdio through the `attune-mcp` binary.
 
+For local IDE, editor, and AI agent setup, see [MCP Server Local Setup](MCP-Server-Local-Setup).
+
 ## Agent workers
 
 To run agent-based workers using arbitrary runtime images:
