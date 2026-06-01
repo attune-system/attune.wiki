@@ -55,7 +55,7 @@ The default local API URL is `http://localhost:8080`. Override it with `--api-ur
 
 Direct event creation is intentionally not exposed through MCP.
 
-## Stdio Mode
+## STDIO Mode
 
 Stdio is the recommended transport for local MCP clients. The IDE or agent process starts `attune-mcp`, sends JSON-RPC over stdin, and reads responses from stdout.
 
