@@ -67,6 +67,31 @@ Register the exact `redirect_uri` with the provider. If users access Attune thro
 
 `scopes` is a YAML list. The runtime `ATTUNE__...` environment override loader does not currently parse list-valued fields for `Config::load()`, so configure additional OIDC scopes in YAML or omit the field when using environment-only SSO overrides.
 
+## CLI SSO login
+
+After OIDC is enabled on the API service, users can log in from the Attune CLI without a password:
+
+```bash
+# Use the active profile's API URL
+attune auth sso-login
+
+# Save SSO credentials to a named profile
+attune auth sso-login --url https://attune.example.com --save-profile prod
+
+# Headless or remote shell: print the URL instead of opening a browser
+attune auth sso-login --no-browser
+```
+
+The CLI starts a temporary local callback server, sends its loopback callback URL to `/auth/oidc/login`, and opens the provider login page. After the provider redirects back to Attune, the API posts the access and refresh tokens to the CLI callback and the CLI stores them in `~/.config/attune/config.yaml`.
+
+For `--no-browser`, copy the printed URL into a browser that can reach the Attune API. Keep the CLI process running until the browser flow completes. Use `--port <port>` only when a fixed local callback port is required by your environment; otherwise the CLI chooses a free port automatically.
+
+Verify the saved session:
+
+```bash
+attune auth whoami
+```
+
 ## LDAP provider configuration
 
 LDAP is useful when users should log in with existing directory credentials but no OIDC provider is available. Attune supports two modes.
@@ -259,7 +284,8 @@ After changing SSO configuration:
 2. Open `/auth/settings` and verify the provider is marked configured and visible.
 3. Open `/login?auth=<provider_name>` to test a specific provider.
 4. For OIDC, confirm the provider redirects back to `/auth/callback`.
-5. For LDAP, test both a valid and invalid credential path and inspect API logs for bind/search errors.
+5. For CLI SSO, run `attune auth sso-login --no-browser` and confirm the printed URL starts with the expected Attune API host.
+6. For LDAP, test both a valid and invalid credential path and inspect API logs for bind/search errors.
 
 ## Related
 

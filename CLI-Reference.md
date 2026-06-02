@@ -54,6 +54,34 @@ attune auth whoami
 attune auth logout
 ```
 
+### SSO/OIDC login
+
+Use `auth sso-login` when Attune is configured for OIDC SSO. The CLI starts a temporary loopback callback server, opens the provider login page in your browser, and saves the returned access and refresh tokens to the active profile.
+
+```bash
+# Log in with SSO using the active profile's API URL
+attune auth sso-login
+
+# Use a specific API URL and save the tokens to a named profile
+attune auth sso-login --url https://attune.example.com --save-profile prod
+
+# Headless or remote shell: print the URL instead of opening a browser
+attune auth sso-login --no-browser
+```
+
+For headless login, open the printed URL in a browser that can reach the Attune API. After provider authentication, the browser posts the tokens back to the CLI's local callback URL.
+
+Useful options:
+
+| Option | Purpose |
+| --- | --- |
+| `--url <url>` | API URL to use for this login and save to the target profile. |
+| `--save-profile <name>` | Save returned tokens to a named profile. |
+| `--port <port>` | Use a specific local callback port instead of a random free port. |
+| `--no-browser` | Print the login URL instead of launching the system browser. |
+
+The OIDC provider must already be configured on the API service. See [SSO Configuration](SSO-Configuration).
+
 ## Packs
 
 ```bash

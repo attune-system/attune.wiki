@@ -31,6 +31,15 @@ OIDC supports browser redirect login with PKCE, ID token validation, optional us
 
 Use OIDC when users already authenticate through an enterprise identity provider. See [SSO Configuration](SSO-Configuration) for Docker Compose and Kubernetes examples.
 
+CLI users can authenticate through the same OIDC flow:
+
+```bash
+attune auth sso-login
+attune auth sso-login --no-browser
+```
+
+The CLI saves the returned access and refresh tokens to the active or selected profile. See [CLI Reference](CLI-Reference#ssooidc-login) for profile and headless login options.
+
 ## LDAP
 
 LDAP supports:
