@@ -83,8 +83,12 @@ Do not hand-edit generated clients. Update API DTOs/routes and regenerate.
 
 - Use `RequireAuth` on protected API routes.
 - Use repository-layer access for database operations.
-- Apply authorization checks before returning private packs, keys, artifacts, queues, or audit data.
+- Apply authorization checks before returning private packs, keys, artifacts, queues, private/restricted action references, or audit data.
 - Execution tokens authorize only through their embedded permission refs, not the triggering user's full role set.
+
+Action list, search, and detail endpoints hide private or restricted actions from callers that cannot manage the action's owning pack unless the request supplies an allowed `referencing_pack_ref` context. Rule, workflow, and work-queue create/update endpoints validate `action_ref`, task `action`, and `dispatch_action` against the target action's reference policy before saving.
+
+Trigger list and detail endpoints use the same `referencing_pack_ref` context for private/restricted trigger discovery. Rule create/update endpoints validate `trigger_ref` against the target trigger's subscription policy before saving: public triggers can be subscribed to by any pack, private triggers only by the owning pack, and restricted triggers by the owning pack plus `reference_allowed_pack_refs`.
 
 ## Pagination and filtering
 
@@ -93,6 +97,24 @@ List endpoints should filter in SQL where possible, then post-filter any securit
 ## Operational visibility endpoints
 
 Worker list responses include operational fields such as role, observed status, cordon state, heartbeat age, stale-heartbeat flag, health state, runtime support, and load. Worker list filters can be used to retrieve action workers, sensor workers, cordoned workers, or unhealthy workers.
+
+Event, enforcement, and execution detail endpoints are redacted by default when schema-designated secret values are present:
+
+```http
+GET /api/v1/events/{id}
+GET /api/v1/enforcements/{id}
+GET /api/v1/executions/{id}
+```
+
+To request restored secret values, add `include_secret_values=true`:
+
+```http
+GET /api/v1/events/{id}?include_secret_values=true
+GET /api/v1/enforcements/{id}?include_secret_values=true
+GET /api/v1/executions/{id}?include_secret_values=true
+```
+
+The base read requires `events:read`, `enforcements:read`, or `executions:read`. Secret reveal additionally requires the matching `*:decrypt` action. If decrypt is missing, the caller can still read the redacted record without the query parameter.
 
 Worker cordon endpoints:
 
@@ -113,6 +135,14 @@ The wiki `openapi.json` file is a snapshot. Regenerate it from a running API aft
 ```bash
 curl -fsSL http://localhost:8080/api-spec/openapi.json -o wiki/openapi.json
 ```
+
+## Execution timeout fields
+
+Action resources expose nullable `timeout_seconds`, the default runtime limit for future executions of that action. Execution create requests can also include `timeout_seconds` to override the action/platform default for one execution.
+
+Execution responses expose the resolved `timeout_seconds` snapshotted at creation time. A timed-out action finishes with status `timeout` and result metadata such as `timed_out: true`.
+
+The wiki `openapi.json` snapshot should be regenerated from a running API after timeout DTO changes so generated clients include these fields.
 
 ## WebSocket protocol
 
@@ -135,6 +165,8 @@ notification_type:<type>
 ```
 
 Server messages are tagged with `type`, such as `welcome`, `notification`, or `error`.
+
+Notifier messages are metadata-only. Subscribing to `entity_type:event`, `entity:event:<id>`, `entity_type:enforcement`, `entity:enforcement:<id>`, `entity_type:execution`, or `entity:execution:<id>` requires the corresponding operational read permission. WebSocket subscriptions do not reveal secret payload/config/result values.
 
 ## Related
 

@@ -60,6 +60,34 @@ Alert payloads include:
 
 Current emitters include unexpected non-cordoned worker loss, execution abandonment caused by worker loss, and repeated managed sensor-process failures while enabled rules depend on the sensor.
 
+## Secret-safe event, enforcement, and execution metadata
+
+Operational records are readable for troubleshooting and audit without automatically exposing secrets.
+
+When a trigger schema marks event payload or config fields with `secret: true`, Attune stores only redaction markers on the event record and keeps the original values in encrypted secret storage. Enforcements keep a redacted copy of the event payload, so reading an enforcement cannot bypass event redaction.
+
+Rules may still map an event secret into an action parameter when the target action parameter is also marked `secret: true`. The executor restores the event secret only inside rule-template rendering, validates that the destination is allowed to receive a secret, then stores the enforcement/execution config with redaction markers. Normal readers can still verify that non-secret values were mapped correctly.
+
+Default detail reads return redacted values:
+
+```http
+GET /api/v1/events/{id}
+GET /api/v1/enforcements/{id}
+GET /api/v1/executions/{id}
+```
+
+Use `include_secret_values=true` to request restored values. The caller must have the matching decrypt permission for that record type:
+
+| Record | Normal read permission | Secret reveal permission |
+| --- | --- | --- |
+| Event | `events:read` | `events:decrypt` |
+| Enforcement | `enforcements:read` | `enforcements:decrypt` |
+| Execution | `executions:read` | `executions:decrypt` |
+
+Enforcement decrypt reveals enforcement config secrets. It does not reveal the copied event payload secrets; use event decrypt on the source event when event payload disclosure is required.
+
+Notifier/WebSocket notifications remain metadata-only. Subscriptions to event, enforcement, and execution filters require the corresponding read permission, but notifier does not provide a secret-decrypt path.
+
 ## Runtime retention audit events
 
 `attune-supervisor` records runtime database retention activity in the audit log. This gives operators durable evidence that purge work happened, independent of container logs.

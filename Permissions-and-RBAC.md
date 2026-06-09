@@ -15,6 +15,7 @@ actions:execute
 keys:decrypt
 artifacts:create
 queues:create
+queue_items:create
 audit_log:read
 ```
 
@@ -35,6 +36,18 @@ Cross-owner access to non-standard packs requires meaningful constrained grants.
 ## Keys
 
 Keys are scoped by owner type and owner ref. Identity-owned keys are visible/decryptable/mutable only by the owner unless a constrained `keys:*` grant matches the key scope. Broad unconstrained key grants do not reveal another identity's keys.
+
+## Operational metadata decrypt
+
+Operational read permissions are intentionally separate from secret disclosure. A user with read access can inspect IDs, refs, status, timestamps, and non-secret JSON values on events, enforcements, and executions. Secret-designated fields remain redacted unless the caller also has the matching decrypt action.
+
+| Resource | Read action | Decrypt action |
+| --- | --- | --- |
+| Events | `events:read` | `events:decrypt` |
+| Enforcements | `enforcements:read` | `enforcements:decrypt` |
+| Executions | `executions:read` | `executions:decrypt` |
+
+Grant decrypt narrowly. For example, a support/auditor role can receive `events:read`, `enforcements:read`, and `executions:read` to verify non-secret mappings without receiving any decrypt actions. Reserve decrypt grants for operators who are allowed to inspect the underlying secret material.
 
 ## Artifacts
 
@@ -89,7 +102,23 @@ grants:
     actions: [read, create, update, delete]
     constraints:
       pack_refs: [my_pack]
+  - resource: events
+    actions: [read]
+    constraints:
+      pack_refs: [my_pack]
+  - resource: enforcements
+    actions: [read]
+    constraints:
+      pack_refs: [my_pack]
+  - resource: executions
+    actions: [read]
+    constraints:
+      pack_refs: [my_pack]
   - resource: queues
+    actions: [read, create, update, delete]
+    constraints:
+      pack_refs: [my_pack]
+  - resource: queue_items
     actions: [read, create, update, delete]
     constraints:
       pack_refs: [my_pack]
@@ -128,6 +157,8 @@ grants:
 ```
 
 Supported constraint keys are `pack_refs`, `owner`, `owner_types`, `owner_refs`, `visibility`, `execution_scope`, `refs`, `ids`, `encrypted`, and `attributes`. Use `owner: self` for identity-owned resources that must belong to the caller; use `execution_scope: self` or `descendants` for execution-scoped access patterns.
+
+Add `events:decrypt`, `enforcements:decrypt`, or `executions:decrypt` only when the role should reveal redacted operational values via detail endpoints with `include_secret_values=true`.
 
 ## Reserved `standard` ref
 

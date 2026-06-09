@@ -14,6 +14,7 @@ A queue stores:
 - Batch mode and batch size.
 - Concurrency and cooldown settings.
 - Pending-item update policy.
+- Reference visibility (`public`, `private`, or `restricted`).
 - Retry limit.
 - Item schema.
 - Action parameter templates.
@@ -36,6 +37,8 @@ my_pack/
 
 Queues are loaded after actions, so `dispatch_action` must reference an action that already exists in the same pack load or in the database. Pack-loaded queues are marked `is_adhoc = false`, owned by the pack, and updated in place on pack reload.
 
+`dispatch_action` must also satisfy the target action's reference visibility. Same-pack queues may dispatch private or restricted actions. Cross-pack queues may dispatch public actions, or restricted actions whose allow-list includes the queue's pack. Ad-hoc queues without a pack owner can dispatch only public actions.
+
 ### Queue YAML fields
 
 | Field | Required | Default | Meaning |
@@ -53,6 +56,8 @@ Queues are loaded after actions, so `dispatch_action` must reference an action t
 | `item_schema` | No | `{}` | Flat schema used to validate item payloads on enqueue and pending updates. |
 | `action_params` | No | `{}` | JSON object rendered into the dispatched execution's flat action parameters. |
 | `config` | No | `{}` | Dispatch tuning, retry limits, coalescing, and ack-contract metadata. Unknown config keys are rejected. |
+| `reference_visibility` | No | `public` | Which packs may target this queue for item submission: `public`, `private`, or `restricted`. |
+| `reference_allowed_pack_refs` | No | `[]` | Additional pack refs allowed to target the queue when `reference_visibility: restricted`; the queue's own pack is always allowed. |
 
 The parser rejects unknown top-level fields, so keep queue metadata limited to the supported fields above.
 
@@ -91,6 +96,10 @@ label: Incoming Orders
 description: Queue orders from external systems and process them with a pack action.
 enabled: true
 accepting_new_items: true
+reference_visibility: restricted
+reference_allowed_pack_refs:
+  - partner_pack
+  - incident_response
 
 dispatch_action: orders.process_order
 default_priority: 10
@@ -139,6 +148,16 @@ config:
   ack_contract:
     version: 1
 ```
+
+## Reference visibility and item permissions
+
+Queue visibility controls which packs can discover or target a queue:
+
+- `public`: any pack may target the queue.
+- `private`: only the queue's own pack may target the queue.
+- `restricted`: the queue's own pack and `reference_allowed_pack_refs` may target the queue.
+
+Visibility is not a replacement for RBAC. Queue definitions use `queues:read/create/update/delete`; item operations use `queue_items:read/create/update/delete`. Direct API calls to private or restricted queues need a constrained `queue_items:*` grant, such as `refs`, `ids`, or `pack_refs`, or queue-management access. The `referencing_pack_ref` query parameter is for discovery only; item write endpoints use server-derived execution context or explicit grants.
 
 Tunables can come from literals, pack config, or the key store:
 
@@ -228,6 +247,8 @@ Valid item statuses in `queue_ack.items[]` are `completed`, `retry`, `failed`, a
 If the execution config contains queue metadata, the completion listener also validates that metadata against the dispatch: `queue.id`, `queue.ref`, `queue.leased_item_count`, `queue.ack_contract_version`, and, when present, `queue.items[*].id` in leased order.
 
 Use retry outcomes carefully. `config.dispatch.retry_limit` defaults to `0`; a requested `retry` outcome becomes `failed` when the queue item's `attempt_count` is greater than the configured retry limit.
+
+Timeouts are also retry-relevant for queue dispatches. Queue-dispatched executions inherit the dispatch action's `timeout_seconds` default unless the creation path supplies a more specific execution timeout. If the dispatch execution reaches status `timeout` before returning a valid `queue_ack`, the completion listener treats leased items as retry candidates and then applies `config.dispatch.retry_limit`. With the default retry limit of `0`, a first timeout is promoted to failed; set a positive `retry_limit` when timed-out dispatches should be attempted again.
 
 ## Coalescing and cooldown
 

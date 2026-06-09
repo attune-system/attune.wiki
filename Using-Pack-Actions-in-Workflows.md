@@ -73,8 +73,27 @@ When a workflow depends on another pack:
 
 - Verify the target pack is installed during deployment.
 - Validate the target action parameter schema.
+- Confirm the target action's reference visibility allows your workflow pack.
 - Pin pack versions in controlled environments.
 - Add a smoke test that executes the cross-pack path.
+
+Target actions marked `private` are pack-internal and cannot be called by workflows from other packs. Target actions marked `restricted` can be called only by packs listed in `reference_allowed_pack_refs`.
+
+## Timeout defaults across packs
+
+Workflow task executions snapshot their timeout when the child execution is created. If a task omits `timeout`, it inherits the target action's `timeout_seconds` default, even when that action lives in another pack. If the target action also omits a default, the platform `default_execution_timeout_seconds` is used.
+
+Set task-level `timeout` when the workflow needs a stricter or looser runtime limit than the called action's pack default:
+
+```yaml
+tasks:
+  notify:
+    action: slack.post_message
+    timeout: 30
+    input:
+      channel: "#deployments"
+      text: "Deployment complete"
+```
 
 ## AI agent workflows
 

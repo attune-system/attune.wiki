@@ -115,6 +115,7 @@ attune action show core.echo
 attune action execute core.echo --param message=hello
 attune action execute core.echo --params-json '{"message":"hello"}'
 attune action execute core.echo --param message=hello --watch
+attune action execute my_pack.long_job --execution-timeout 900 --watch
 attune execution list
 attune execution show <id>
 attune execution watch <id>
@@ -123,6 +124,15 @@ attune execution rerun <id> --watch
 ```
 
 Use `--watch` where available to follow long-running executions.
+
+Use `--execution-timeout <seconds>` on `action execute`, `run`, or `execution rerun` to override the action default for that single execution. The timeout is snapshotted onto the new execution row; omitted values inherit the action's `timeout_seconds` default or the platform `default_execution_timeout_seconds`.
+
+Pack-deployed action defaults can be changed from YAML with `timeout_seconds`, or patched from the CLI:
+
+```bash
+attune action update my_pack.long_job --timeout-seconds 900
+attune action update my_pack.long_job --clear-timeout
+```
 
 ### Top-level `run` shortcut
 

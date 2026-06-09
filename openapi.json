@@ -66,6 +66,19 @@
                             "type": "boolean"
                         },
                         "example": true
+                    },
+                    {
+                        "name": "referencing_pack_ref",
+                        "in": "query",
+                        "description": "Optional pack ref that wants to reference the returned actions.",
+                        "required": false,
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "example": "deployments"
                     }
                 ],
                 "responses": {
@@ -124,10 +137,12 @@
                                                 "pack_ref",
                                                 "label",
                                                 "entrypoint",
+                                                "enabled",
                                                 "param_schema",
                                                 "out_schema",
                                                 "is_adhoc",
                                                 "accesses_mcp",
+                                                "reference_visibility",
                                                 "created",
                                                 "updated"
                                             ],
@@ -137,6 +152,26 @@
                                                     "description": "Hint that this action may invoke the Attune MCP server and spawn child executions.",
                                                     "default": false,
                                                     "example": false
+                                                },
+                                                "artifact_retention_limit": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int32",
+                                                    "description": "Per-action retention limit override for non-log artifacts created by executions.",
+                                                    "example": 10
+                                                },
+                                                "artifact_retention_policy": {
+                                                    "oneOf": [
+                                                        {
+                                                            "type": "null"
+                                                        },
+                                                        {
+                                                            "$ref": "#/components/schemas/RetentionPolicyType",
+                                                            "description": "Per-action retention policy override for non-log artifacts created by executions."
+                                                        }
+                                                    ]
                                                 },
                                                 "created": {
                                                     "type": "string",
@@ -162,6 +197,11 @@
                                                     "description": "Action description",
                                                     "example": "Posts a message to a Slack channel"
                                                 },
+                                                "enabled": {
+                                                    "type": "boolean",
+                                                    "description": "Whether this action is enabled",
+                                                    "example": true
+                                                },
                                                 "entrypoint": {
                                                     "type": "string",
                                                     "description": "Entry point",
@@ -182,6 +222,26 @@
                                                     "type": "string",
                                                     "description": "Human-readable label",
                                                     "example": "Post Message to Slack"
+                                                },
+                                                "log_retention_limit": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int32",
+                                                    "description": "Per-action retention limit override for stdout/stderr execution log artifacts.",
+                                                    "example": 4
+                                                },
+                                                "log_retention_policy": {
+                                                    "oneOf": [
+                                                        {
+                                                            "type": "null"
+                                                        },
+                                                        {
+                                                            "$ref": "#/components/schemas/RetentionPolicyType",
+                                                            "description": "Per-action retention policy override for stdout/stderr execution log artifacts."
+                                                        }
+                                                    ]
                                                 },
                                                 "out_schema": {
                                                     "type": [
@@ -213,6 +273,21 @@
                                                     "description": "Unique reference identifier",
                                                     "example": "slack.post_message"
                                                 },
+                                                "reference_allowed_pack_refs": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": "Pack refs allowed to reference this action when visibility is restricted.",
+                                                    "example": [
+                                                        "incident_response",
+                                                        "deployments"
+                                                    ]
+                                                },
+                                                "reference_visibility": {
+                                                    "$ref": "#/components/schemas/ActionReferenceVisibility",
+                                                    "description": "Pack-level visibility for references from rules, workflows, and queues."
+                                                },
                                                 "required_worker_runtimes": {
                                                     "type": "object",
                                                     "description": "Additional worker runtime requirements keyed by runtime name/alias. Use \"*\" for any available version."
@@ -241,6 +316,15 @@
                                                     ],
                                                     "description": "Semver version constraint for the runtime (e.g., \">=3.12\", \">=3.12,<4.0\", \"~18.0\")",
                                                     "example": ">=3.12"
+                                                },
+                                                "timeout_seconds": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int32",
+                                                    "description": "Default execution timeout (seconds) snapshotted onto executions of this action.",
+                                                    "example": 300
                                                 },
                                                 "updated": {
                                                     "type": "string",
@@ -337,6 +421,19 @@
                             ]
                         },
                         "example": "core,slack"
+                    },
+                    {
+                        "name": "referencing_pack_ref",
+                        "in": "query",
+                        "description": "Optional pack ref that wants to reference the returned actions.\nWhen set, restricted actions allow-listed for this pack are included.",
+                        "required": false,
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "example": "deployments"
                     },
                     {
                         "name": "page",
@@ -489,10 +586,12 @@
                                                 "pack_ref",
                                                 "label",
                                                 "entrypoint",
+                                                "enabled",
                                                 "param_schema",
                                                 "out_schema",
                                                 "is_adhoc",
                                                 "accesses_mcp",
+                                                "reference_visibility",
                                                 "created",
                                                 "updated"
                                             ],
@@ -502,6 +601,26 @@
                                                     "description": "Hint that this action may invoke the Attune MCP server and spawn child executions.",
                                                     "default": false,
                                                     "example": false
+                                                },
+                                                "artifact_retention_limit": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int32",
+                                                    "description": "Per-action retention limit override for non-log artifacts created by executions.",
+                                                    "example": 10
+                                                },
+                                                "artifact_retention_policy": {
+                                                    "oneOf": [
+                                                        {
+                                                            "type": "null"
+                                                        },
+                                                        {
+                                                            "$ref": "#/components/schemas/RetentionPolicyType",
+                                                            "description": "Per-action retention policy override for non-log artifacts created by executions."
+                                                        }
+                                                    ]
                                                 },
                                                 "created": {
                                                     "type": "string",
@@ -527,6 +646,11 @@
                                                     "description": "Action description",
                                                     "example": "Posts a message to a Slack channel"
                                                 },
+                                                "enabled": {
+                                                    "type": "boolean",
+                                                    "description": "Whether this action is enabled",
+                                                    "example": true
+                                                },
                                                 "entrypoint": {
                                                     "type": "string",
                                                     "description": "Entry point",
@@ -547,6 +671,26 @@
                                                     "type": "string",
                                                     "description": "Human-readable label",
                                                     "example": "Post Message to Slack"
+                                                },
+                                                "log_retention_limit": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int32",
+                                                    "description": "Per-action retention limit override for stdout/stderr execution log artifacts.",
+                                                    "example": 4
+                                                },
+                                                "log_retention_policy": {
+                                                    "oneOf": [
+                                                        {
+                                                            "type": "null"
+                                                        },
+                                                        {
+                                                            "$ref": "#/components/schemas/RetentionPolicyType",
+                                                            "description": "Per-action retention policy override for stdout/stderr execution log artifacts."
+                                                        }
+                                                    ]
                                                 },
                                                 "out_schema": {
                                                     "type": [
@@ -578,6 +722,21 @@
                                                     "description": "Unique reference identifier",
                                                     "example": "slack.post_message"
                                                 },
+                                                "reference_allowed_pack_refs": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": "Pack refs allowed to reference this action when visibility is restricted.",
+                                                    "example": [
+                                                        "incident_response",
+                                                        "deployments"
+                                                    ]
+                                                },
+                                                "reference_visibility": {
+                                                    "$ref": "#/components/schemas/ActionReferenceVisibility",
+                                                    "description": "Pack-level visibility for references from rules, workflows, and queues."
+                                                },
                                                 "required_worker_runtimes": {
                                                     "type": "object",
                                                     "description": "Additional worker runtime requirements keyed by runtime name/alias. Use \"*\" for any available version."
@@ -606,6 +765,15 @@
                                                     ],
                                                     "description": "Semver version constraint for the runtime (e.g., \">=3.12\", \">=3.12,<4.0\", \"~18.0\")",
                                                     "example": ">=3.12"
+                                                },
+                                                "timeout_seconds": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int32",
+                                                    "description": "Default execution timeout (seconds) snapshotted onto executions of this action.",
+                                                    "example": 300
                                                 },
                                                 "updated": {
                                                     "type": "string",
@@ -710,10 +878,12 @@
                                                 "pack_ref",
                                                 "label",
                                                 "entrypoint",
+                                                "enabled",
                                                 "param_schema",
                                                 "out_schema",
                                                 "is_adhoc",
                                                 "accesses_mcp",
+                                                "reference_visibility",
                                                 "created",
                                                 "updated"
                                             ],
@@ -723,6 +893,26 @@
                                                     "description": "Hint that this action may invoke the Attune MCP server and spawn child executions.",
                                                     "default": false,
                                                     "example": false
+                                                },
+                                                "artifact_retention_limit": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int32",
+                                                    "description": "Per-action retention limit override for non-log artifacts created by executions.",
+                                                    "example": 10
+                                                },
+                                                "artifact_retention_policy": {
+                                                    "oneOf": [
+                                                        {
+                                                            "type": "null"
+                                                        },
+                                                        {
+                                                            "$ref": "#/components/schemas/RetentionPolicyType",
+                                                            "description": "Per-action retention policy override for non-log artifacts created by executions."
+                                                        }
+                                                    ]
                                                 },
                                                 "created": {
                                                     "type": "string",
@@ -748,6 +938,11 @@
                                                     "description": "Action description",
                                                     "example": "Posts a message to a Slack channel"
                                                 },
+                                                "enabled": {
+                                                    "type": "boolean",
+                                                    "description": "Whether this action is enabled",
+                                                    "example": true
+                                                },
                                                 "entrypoint": {
                                                     "type": "string",
                                                     "description": "Entry point",
@@ -768,6 +963,26 @@
                                                     "type": "string",
                                                     "description": "Human-readable label",
                                                     "example": "Post Message to Slack"
+                                                },
+                                                "log_retention_limit": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int32",
+                                                    "description": "Per-action retention limit override for stdout/stderr execution log artifacts.",
+                                                    "example": 4
+                                                },
+                                                "log_retention_policy": {
+                                                    "oneOf": [
+                                                        {
+                                                            "type": "null"
+                                                        },
+                                                        {
+                                                            "$ref": "#/components/schemas/RetentionPolicyType",
+                                                            "description": "Per-action retention policy override for stdout/stderr execution log artifacts."
+                                                        }
+                                                    ]
                                                 },
                                                 "out_schema": {
                                                     "type": [
@@ -799,6 +1014,21 @@
                                                     "description": "Unique reference identifier",
                                                     "example": "slack.post_message"
                                                 },
+                                                "reference_allowed_pack_refs": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": "Pack refs allowed to reference this action when visibility is restricted.",
+                                                    "example": [
+                                                        "incident_response",
+                                                        "deployments"
+                                                    ]
+                                                },
+                                                "reference_visibility": {
+                                                    "$ref": "#/components/schemas/ActionReferenceVisibility",
+                                                    "description": "Pack-level visibility for references from rules, workflows, and queues."
+                                                },
                                                 "required_worker_runtimes": {
                                                     "type": "object",
                                                     "description": "Additional worker runtime requirements keyed by runtime name/alias. Use \"*\" for any available version."
@@ -827,6 +1057,15 @@
                                                     ],
                                                     "description": "Semver version constraint for the runtime (e.g., \">=3.12\", \">=3.12,<4.0\", \"~18.0\")",
                                                     "example": ">=3.12"
+                                                },
+                                                "timeout_seconds": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int32",
+                                                    "description": "Default execution timeout (seconds) snapshotted onto executions of this action.",
+                                                    "example": 300
                                                 },
                                                 "updated": {
                                                     "type": "string",
@@ -1822,6 +2061,16 @@
                             "type": "integer",
                             "format": "int64"
                         }
+                    },
+                    {
+                        "name": "include_secret_values",
+                        "in": "query",
+                        "description": "Include decrypted secret payload/config values. Requires events:decrypt.",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "example": false
                     }
                 ],
                 "responses": {
@@ -2121,6 +2370,49 @@
                 ]
             }
         },
+        "/api/v1/executions/execute": {
+            "post": {
+                "tags": [
+                    "executions"
+                ],
+                "summary": "Create a new execution (manual execution)",
+                "description": "This endpoint allows directly executing an action without a trigger or rule.\nThe execution is queued and will be picked up by the executor service.",
+                "operationId": "create_execution",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateExecutionRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Execution created and queued",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ExecutionResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request"
+                    },
+                    "404": {
+                        "description": "Action not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer_auth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/executions/stats": {
             "get": {
                 "tags": [
@@ -2348,6 +2640,26 @@
                                                     "description": "Action reference",
                                                     "example": "slack.post_message"
                                                 },
+                                                "artifact_retention_limit": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int32",
+                                                    "description": "Retention limit override for non-log artifacts created by this execution.",
+                                                    "example": 10
+                                                },
+                                                "artifact_retention_policy": {
+                                                    "oneOf": [
+                                                        {
+                                                            "type": "null"
+                                                        },
+                                                        {
+                                                            "$ref": "#/components/schemas/RetentionPolicyType",
+                                                            "description": "Retention policy override for non-log artifacts created by this execution."
+                                                        }
+                                                    ]
+                                                },
                                                 "config": {
                                                     "type": "object",
                                                     "description": "Execution configuration/parameters"
@@ -2427,6 +2739,15 @@
                                                     "$ref": "#/components/schemas/ExecutionStatus",
                                                     "description": "Execution status"
                                                 },
+                                                "timeout_seconds": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int32",
+                                                    "description": "Resolved execution timeout in seconds, snapshotted at creation time.",
+                                                    "example": 600
+                                                },
                                                 "updated": {
                                                     "type": "string",
                                                     "format": "date-time",
@@ -2489,6 +2810,338 @@
                     },
                     "404": {
                         "description": "Execution not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer_auth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/executions/{id}/cancel": {
+            "post": {
+                "tags": [
+                    "executions"
+                ],
+                "summary": "Cancel a running execution",
+                "description": "This endpoint requests cancellation of an execution. The execution must be in a\ncancellable state (requested, scheduling, scheduled, running, or canceling).\nFor running executions, the worker will send SIGINT to the process, then SIGTERM\nafter a 10-second grace period if it hasn't stopped.\n\n**Workflow cascading**: When a workflow (parent) execution is cancelled, all of\nits incomplete child task executions are also cancelled. Children that haven't\nreached a worker yet are set to Cancelled immediately; children that are running\nreceive a cancel MQ message so their worker can gracefully stop the process.\nThe workflow_execution record is also marked as Cancelled to prevent the\nscheduler from dispatching any further tasks.",
+                "operationId": "cancel_execution",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Execution ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Cancellation requested",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "description": "Standard API response wrapper",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "description": "Response DTO for execution information",
+                                            "required": [
+                                                "id",
+                                                "action_ref",
+                                                "config",
+                                                "status",
+                                                "result",
+                                                "created",
+                                                "updated"
+                                            ],
+                                            "properties": {
+                                                "action": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int64",
+                                                    "description": "Action ID (optional, may be null for ad-hoc executions)",
+                                                    "example": 1
+                                                },
+                                                "action_ref": {
+                                                    "type": "string",
+                                                    "description": "Action reference",
+                                                    "example": "slack.post_message"
+                                                },
+                                                "artifact_retention_limit": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int32",
+                                                    "description": "Retention limit override for non-log artifacts created by this execution.",
+                                                    "example": 10
+                                                },
+                                                "artifact_retention_policy": {
+                                                    "oneOf": [
+                                                        {
+                                                            "type": "null"
+                                                        },
+                                                        {
+                                                            "$ref": "#/components/schemas/RetentionPolicyType",
+                                                            "description": "Retention policy override for non-log artifacts created by this execution."
+                                                        }
+                                                    ]
+                                                },
+                                                "config": {
+                                                    "type": "object",
+                                                    "description": "Execution configuration/parameters"
+                                                },
+                                                "created": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "description": "Creation timestamp",
+                                                    "example": "2024-01-13T10:30:00Z"
+                                                },
+                                                "enforcement": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int64",
+                                                    "description": "Enforcement ID (rule enforcement that triggered this)",
+                                                    "example": 1
+                                                },
+                                                "executor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int64",
+                                                    "description": "Identity ID that initiated this execution",
+                                                    "example": 1
+                                                },
+                                                "id": {
+                                                    "type": "integer",
+                                                    "format": "int64",
+                                                    "description": "Execution ID",
+                                                    "example": 1
+                                                },
+                                                "original_execution": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int64",
+                                                    "description": "ID of the original execution if this execution is a retry.",
+                                                    "example": 1
+                                                },
+                                                "parent": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int64",
+                                                    "description": "Parent execution ID (for nested/child executions)",
+                                                    "example": 1
+                                                },
+                                                "permission_set_refs": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": "Permission set refs embedded in the execution-scoped API token.",
+                                                    "example": [
+                                                        "core.agent_reader"
+                                                    ]
+                                                },
+                                                "result": {
+                                                    "type": "object",
+                                                    "description": "Execution result/output"
+                                                },
+                                                "started_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "format": "date-time",
+                                                    "description": "When the execution actually started running (worker picked it up).\nNull if the execution hasn't started running yet.",
+                                                    "example": "2024-01-13T10:31:00Z"
+                                                },
+                                                "status": {
+                                                    "$ref": "#/components/schemas/ExecutionStatus",
+                                                    "description": "Execution status"
+                                                },
+                                                "timeout_seconds": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int32",
+                                                    "description": "Resolved execution timeout in seconds, snapshotted at creation time.",
+                                                    "example": 600
+                                                },
+                                                "updated": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "description": "Last update timestamp",
+                                                    "example": "2024-01-13T10:35:00Z"
+                                                },
+                                                "worker": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int64",
+                                                    "description": "Worker ID currently assigned to this execution",
+                                                    "example": 1
+                                                },
+                                                "worker_affinity": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Worker affinity override stored on the execution, if any."
+                                                },
+                                                "worker_selector": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Worker selector override stored on the execution, if any."
+                                                },
+                                                "worker_tolerations": {
+                                                    "type": [
+                                                        "array",
+                                                        "null"
+                                                    ],
+                                                    "items": {
+                                                        "type": "object"
+                                                    },
+                                                    "description": "Worker tolerations override stored on the execution, if any."
+                                                },
+                                                "workflow_task": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Workflow task metadata (only populated for workflow task executions)"
+                                                }
+                                            }
+                                        },
+                                        "message": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Optional message"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Execution not found"
+                    },
+                    "409": {
+                        "description": "Execution is not in a cancellable state"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer_auth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/executions/{id}/reschedule": {
+            "post": {
+                "tags": [
+                    "executions"
+                ],
+                "summary": "Republish a Requested execution's scheduler message.",
+                "description": "This is a recovery control for executions that are still `requested` after\ntheir original `ExecutionRequested` message may have been consumed during a\ntransient scheduler failure. It does not restart running work.",
+                "operationId": "reschedule_execution",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Execution ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Execution request republished",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "description": "Standard API response wrapper",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "description": "Response DTO for manual execution reschedule requests.",
+                                            "required": [
+                                                "message",
+                                                "attempt_count",
+                                                "last_attempt_at",
+                                                "execution"
+                                            ],
+                                            "properties": {
+                                                "attempt_count": {
+                                                    "type": "integer",
+                                                    "format": "int32",
+                                                    "description": "Number of reschedule attempts recorded for this execution.",
+                                                    "example": 1
+                                                },
+                                                "execution": {
+                                                    "$ref": "#/components/schemas/ExecutionResponse",
+                                                    "description": "Current execution row after republish."
+                                                },
+                                                "last_attempt_at": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "description": "Timestamp for the recorded reschedule attempt.",
+                                                    "example": "2024-01-13T10:35:00Z"
+                                                },
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Human-readable status of the republish request.",
+                                                    "example": "Execution request republished; pending scheduling"
+                                                }
+                                            }
+                                        },
+                                        "message": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Optional message"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Execution not found"
+                    },
+                    "409": {
+                        "description": "Execution is not eligible for reschedule"
                     }
                 },
                 "security": [
@@ -3053,6 +3706,486 @@
                     },
                     "404": {
                         "description": "Identity not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer_auth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/identities/{id}/integration-tokens": {
+            "get": {
+                "tags": [
+                    "permissions"
+                ],
+                "operationId": "list_integration_tokens",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Identity ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List integration tokens",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "description": "Standard API response wrapper",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "identity_id",
+                                                    "label",
+                                                    "token_prefix",
+                                                    "token_suffix",
+                                                    "active",
+                                                    "created",
+                                                    "updated"
+                                                ],
+                                                "properties": {
+                                                    "active": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "created": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    },
+                                                    "created_by": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "format": "int64"
+                                                    },
+                                                    "description": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "expires_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date-time"
+                                                    },
+                                                    "id": {
+                                                        "type": "integer",
+                                                        "format": "int64"
+                                                    },
+                                                    "identity_id": {
+                                                        "type": "integer",
+                                                        "format": "int64"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "last_used_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date-time"
+                                                    },
+                                                    "last_used_ip": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "revocation_reason": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "revoked_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date-time"
+                                                    },
+                                                    "revoked_by": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "format": "int64"
+                                                    },
+                                                    "token_prefix": {
+                                                        "type": "string"
+                                                    },
+                                                    "token_suffix": {
+                                                        "type": "string"
+                                                    },
+                                                    "updated": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "message": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Optional message"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Identity not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer_auth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "permissions"
+                ],
+                "operationId": "create_integration_token",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Identity ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateIntegrationTokenRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Integration token created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "description": "Standard API response wrapper",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "required": [
+                                                "token",
+                                                "integration_token"
+                                            ],
+                                            "properties": {
+                                                "integration_token": {
+                                                    "$ref": "#/components/schemas/IntegrationTokenResponse"
+                                                },
+                                                "token": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "message": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Optional message"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Identity not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer_auth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/identities/{id}/integration-tokens/{token_id}": {
+            "delete": {
+                "tags": [
+                    "permissions"
+                ],
+                "operationId": "delete_integration_token",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Identity ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    },
+                    {
+                        "name": "token_id",
+                        "in": "path",
+                        "description": "Integration token ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Integration token deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "description": "Standard API response wrapper",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "description": "Success message response (for operations that don't return data)",
+                                            "required": [
+                                                "success",
+                                                "message"
+                                            ],
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Message describing the operation",
+                                                    "example": "Operation completed successfully"
+                                                },
+                                                "success": {
+                                                    "type": "boolean",
+                                                    "description": "Success indicator",
+                                                    "example": true
+                                                }
+                                            }
+                                        },
+                                        "message": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Optional message"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Integration token not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer_auth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/identities/{id}/integration-tokens/{token_id}/revoke": {
+            "post": {
+                "tags": [
+                    "permissions"
+                ],
+                "operationId": "revoke_integration_token",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Identity ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    },
+                    {
+                        "name": "token_id",
+                        "in": "path",
+                        "description": "Integration token ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RevokeIntegrationTokenRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Integration token revoked",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "description": "Standard API response wrapper",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "required": [
+                                                "id",
+                                                "identity_id",
+                                                "label",
+                                                "token_prefix",
+                                                "token_suffix",
+                                                "active",
+                                                "created",
+                                                "updated"
+                                            ],
+                                            "properties": {
+                                                "active": {
+                                                    "type": "boolean"
+                                                },
+                                                "created": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                },
+                                                "created_by": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int64"
+                                                },
+                                                "description": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "expires_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "format": "date-time"
+                                                },
+                                                "id": {
+                                                    "type": "integer",
+                                                    "format": "int64"
+                                                },
+                                                "identity_id": {
+                                                    "type": "integer",
+                                                    "format": "int64"
+                                                },
+                                                "label": {
+                                                    "type": "string"
+                                                },
+                                                "last_used_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "format": "date-time"
+                                                },
+                                                "last_used_ip": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "revocation_reason": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "revoked_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "format": "date-time"
+                                                },
+                                                "revoked_by": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "format": "int64"
+                                                },
+                                                "token_prefix": {
+                                                    "type": "string"
+                                                },
+                                                "token_suffix": {
+                                                    "type": "string"
+                                                },
+                                                "updated": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                }
+                                            }
+                                        },
+                                        "message": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Optional message"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Integration token not found"
                     }
                 },
                 "security": [
@@ -7117,6 +8250,87 @@
                 ]
             }
         },
+        "/api/v1/retention-config": {
+            "get": {
+                "tags": [
+                    "retention"
+                ],
+                "summary": "Get runtime retention configuration.",
+                "operationId": "get_retention_config",
+                "responses": {
+                    "200": {
+                        "description": "Runtime retention configuration",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse_RetentionConfig"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer_auth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "retention"
+                ],
+                "summary": "Update runtime retention configuration.",
+                "operationId": "update_retention_config",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RetentionConfig"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Runtime retention configuration updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse_RetentionConfig"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid retention configuration"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer_auth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/rules": {
             "get": {
                 "tags": [
@@ -7149,6 +8363,58 @@
                             "minimum": 1
                         },
                         "example": 50
+                    },
+                    {
+                        "name": "pack_ref",
+                        "in": "query",
+                        "description": "Optional pack ref filter",
+                        "required": false,
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "example": "core"
+                    },
+                    {
+                        "name": "action_ref",
+                        "in": "query",
+                        "description": "Optional action ref filter",
+                        "required": false,
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "example": "core.echo"
+                    },
+                    {
+                        "name": "trigger_ref",
+                        "in": "query",
+                        "description": "Optional trigger ref filter",
+                        "required": false,
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "example": "core.timer"
+                    },
+                    {
+                        "name": "enabled",
+                        "in": "query",
+                        "description": "Optional enabled-state filter",
+                        "required": false,
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "example": true
                     }
                 ],
                 "responses": {
@@ -8778,6 +10044,46 @@
                 ]
             }
         },
+        "/api/v1/workers/{id}": {
+            "get": {
+                "tags": [
+                    "workers"
+                ],
+                "operationId": "get_worker",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Worker ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Worker with runtime support and current load",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WorkerSummary"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Worker not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer_auth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/workers/{id}/cordon": {
             "post": {
                 "tags": [
@@ -10323,6 +11629,101 @@
                 }
             }
         },
+        "/auth/token-login": {
+            "post": {
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Passwordless integration-token login endpoint.",
+                "description": "POST /auth/token-login",
+                "operationId": "token_login",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TokenLoginRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successfully logged in with integration token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "description": "Standard API response wrapper",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "description": "Token response",
+                                            "required": [
+                                                "access_token",
+                                                "refresh_token",
+                                                "token_type",
+                                                "expires_in"
+                                            ],
+                                            "properties": {
+                                                "access_token": {
+                                                    "type": "string",
+                                                    "description": "Access token (JWT)",
+                                                    "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                                                },
+                                                "expires_in": {
+                                                    "type": "integer",
+                                                    "format": "int64",
+                                                    "description": "Access token expiration in seconds",
+                                                    "example": 3600
+                                                },
+                                                "refresh_token": {
+                                                    "type": "string",
+                                                    "description": "Refresh token",
+                                                    "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                                                },
+                                                "token_type": {
+                                                    "type": "string",
+                                                    "description": "Token type (always \"Bearer\")",
+                                                    "example": "Bearer"
+                                                },
+                                                "user": {
+                                                    "oneOf": [
+                                                        {
+                                                            "type": "null"
+                                                        },
+                                                        {
+                                                            "$ref": "#/components/schemas/UserInfo",
+                                                            "description": "User information"
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "message": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Optional message"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error"
+                    },
+                    "401": {
+                        "description": "Invalid integration token"
+                    }
+                }
+            }
+        },
         "/health": {
             "get": {
                 "tags": [
@@ -10416,6 +11817,14 @@
     },
     "components": {
         "schemas": {
+            "ActionReferenceVisibility": {
+                "type": "string",
+                "enum": [
+                    "public",
+                    "private",
+                    "restricted"
+                ]
+            },
             "ActionResponse": {
                 "type": "object",
                 "description": "Response DTO for action information",
@@ -10426,10 +11835,12 @@
                     "pack_ref",
                     "label",
                     "entrypoint",
+                    "enabled",
                     "param_schema",
                     "out_schema",
                     "is_adhoc",
                     "accesses_mcp",
+                    "reference_visibility",
                     "created",
                     "updated"
                 ],
@@ -10439,6 +11850,26 @@
                         "description": "Hint that this action may invoke the Attune MCP server and spawn child executions.",
                         "default": false,
                         "example": false
+                    },
+                    "artifact_retention_limit": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Per-action retention limit override for non-log artifacts created by executions.",
+                        "example": 10
+                    },
+                    "artifact_retention_policy": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RetentionPolicyType",
+                                "description": "Per-action retention policy override for non-log artifacts created by executions."
+                            }
+                        ]
                     },
                     "created": {
                         "type": "string",
@@ -10464,6 +11895,11 @@
                         "description": "Action description",
                         "example": "Posts a message to a Slack channel"
                     },
+                    "enabled": {
+                        "type": "boolean",
+                        "description": "Whether this action is enabled",
+                        "example": true
+                    },
                     "entrypoint": {
                         "type": "string",
                         "description": "Entry point",
@@ -10484,6 +11920,26 @@
                         "type": "string",
                         "description": "Human-readable label",
                         "example": "Post Message to Slack"
+                    },
+                    "log_retention_limit": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Per-action retention limit override for stdout/stderr execution log artifacts.",
+                        "example": 4
+                    },
+                    "log_retention_policy": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RetentionPolicyType",
+                                "description": "Per-action retention policy override for stdout/stderr execution log artifacts."
+                            }
+                        ]
                     },
                     "out_schema": {
                         "type": [
@@ -10515,6 +11971,21 @@
                         "description": "Unique reference identifier",
                         "example": "slack.post_message"
                     },
+                    "reference_allowed_pack_refs": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Pack refs allowed to reference this action when visibility is restricted.",
+                        "example": [
+                            "incident_response",
+                            "deployments"
+                        ]
+                    },
+                    "reference_visibility": {
+                        "$ref": "#/components/schemas/ActionReferenceVisibility",
+                        "description": "Pack-level visibility for references from rules, workflows, and queues."
+                    },
                     "required_worker_runtimes": {
                         "type": "object",
                         "description": "Additional worker runtime requirements keyed by runtime name/alias. Use \"*\" for any available version."
@@ -10543,6 +12014,15 @@
                         ],
                         "description": "Semver version constraint for the runtime (e.g., \">=3.12\", \">=3.12,<4.0\", \"~18.0\")",
                         "example": ">=3.12"
+                    },
+                    "timeout_seconds": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Default execution timeout (seconds) snapshotted onto executions of this action.",
+                        "example": 300
                     },
                     "updated": {
                         "type": "string",
@@ -10584,7 +12064,8 @@
                     "pack_ref",
                     "label",
                     "is_workflow",
-                    "accesses_mcp"
+                    "accesses_mcp",
+                    "reference_visibility"
                 ],
                 "properties": {
                     "accesses_mcp": {
@@ -10620,6 +12101,10 @@
                         "description": "Action reference (globally unique identifier, e.g., \"slack.post_message\")",
                         "example": "slack.post_message"
                     },
+                    "reference_visibility": {
+                        "$ref": "#/components/schemas/ActionReferenceVisibility",
+                        "description": "Pack-level visibility for references from rules, workflows, and queues."
+                    },
                     "runtime_ref": {
                         "type": [
                             "string",
@@ -10639,7 +12124,9 @@
                     "pack_ref",
                     "label",
                     "entrypoint",
+                    "enabled",
                     "accesses_mcp",
+                    "reference_visibility",
                     "created",
                     "updated"
                 ],
@@ -10649,6 +12136,26 @@
                         "description": "Hint that this action may invoke the Attune MCP server and spawn child executions.",
                         "default": false,
                         "example": false
+                    },
+                    "artifact_retention_limit": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Per-action retention limit override for non-log artifacts created by executions.",
+                        "example": 10
+                    },
+                    "artifact_retention_policy": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RetentionPolicyType",
+                                "description": "Per-action retention policy override for non-log artifacts created by executions."
+                            }
+                        ]
                     },
                     "created": {
                         "type": "string",
@@ -10674,6 +12181,11 @@
                         "description": "Action description",
                         "example": "Posts a message to a Slack channel"
                     },
+                    "enabled": {
+                        "type": "boolean",
+                        "description": "Whether this action is enabled",
+                        "example": true
+                    },
                     "entrypoint": {
                         "type": "string",
                         "description": "Entry point",
@@ -10690,6 +12202,26 @@
                         "description": "Human-readable label",
                         "example": "Post Message to Slack"
                     },
+                    "log_retention_limit": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Per-action retention limit override for stdout/stderr execution log artifacts.",
+                        "example": 4
+                    },
+                    "log_retention_policy": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RetentionPolicyType",
+                                "description": "Per-action retention policy override for stdout/stderr execution log artifacts."
+                            }
+                        ]
+                    },
                     "pack_ref": {
                         "type": "string",
                         "description": "Pack reference",
@@ -10699,6 +12231,21 @@
                         "type": "string",
                         "description": "Unique reference identifier",
                         "example": "slack.post_message"
+                    },
+                    "reference_allowed_pack_refs": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Pack refs allowed to reference this action when visibility is restricted.",
+                        "example": [
+                            "incident_response",
+                            "deployments"
+                        ]
+                    },
+                    "reference_visibility": {
+                        "$ref": "#/components/schemas/ActionReferenceVisibility",
+                        "description": "Pack-level visibility for references from rules, workflows, and queues."
                     },
                     "required_worker_runtimes": {
                         "type": "object",
@@ -10728,6 +12275,15 @@
                         ],
                         "description": "Semver version constraint for the runtime",
                         "example": ">=3.12"
+                    },
+                    "timeout_seconds": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Default execution timeout (seconds) snapshotted onto executions of this action.",
+                        "example": 300
                     },
                     "updated": {
                         "type": "string",
@@ -10824,10 +12380,12 @@
                             "pack_ref",
                             "label",
                             "entrypoint",
+                            "enabled",
                             "param_schema",
                             "out_schema",
                             "is_adhoc",
                             "accesses_mcp",
+                            "reference_visibility",
                             "created",
                             "updated"
                         ],
@@ -10837,6 +12395,26 @@
                                 "description": "Hint that this action may invoke the Attune MCP server and spawn child executions.",
                                 "default": false,
                                 "example": false
+                            },
+                            "artifact_retention_limit": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "format": "int32",
+                                "description": "Per-action retention limit override for non-log artifacts created by executions.",
+                                "example": 10
+                            },
+                            "artifact_retention_policy": {
+                                "oneOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/RetentionPolicyType",
+                                        "description": "Per-action retention policy override for non-log artifacts created by executions."
+                                    }
+                                ]
                             },
                             "created": {
                                 "type": "string",
@@ -10862,6 +12440,11 @@
                                 "description": "Action description",
                                 "example": "Posts a message to a Slack channel"
                             },
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Whether this action is enabled",
+                                "example": true
+                            },
                             "entrypoint": {
                                 "type": "string",
                                 "description": "Entry point",
@@ -10882,6 +12465,26 @@
                                 "type": "string",
                                 "description": "Human-readable label",
                                 "example": "Post Message to Slack"
+                            },
+                            "log_retention_limit": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "format": "int32",
+                                "description": "Per-action retention limit override for stdout/stderr execution log artifacts.",
+                                "example": 4
+                            },
+                            "log_retention_policy": {
+                                "oneOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/RetentionPolicyType",
+                                        "description": "Per-action retention policy override for stdout/stderr execution log artifacts."
+                                    }
+                                ]
                             },
                             "out_schema": {
                                 "type": [
@@ -10913,6 +12516,21 @@
                                 "description": "Unique reference identifier",
                                 "example": "slack.post_message"
                             },
+                            "reference_allowed_pack_refs": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "description": "Pack refs allowed to reference this action when visibility is restricted.",
+                                "example": [
+                                    "incident_response",
+                                    "deployments"
+                                ]
+                            },
+                            "reference_visibility": {
+                                "$ref": "#/components/schemas/ActionReferenceVisibility",
+                                "description": "Pack-level visibility for references from rules, workflows, and queues."
+                            },
                             "required_worker_runtimes": {
                                 "type": "object",
                                 "description": "Additional worker runtime requirements keyed by runtime name/alias. Use \"*\" for any available version."
@@ -10941,6 +12559,15 @@
                                 ],
                                 "description": "Semver version constraint for the runtime (e.g., \">=3.12\", \">=3.12,<4.0\", \"~18.0\")",
                                 "example": ">=3.12"
+                            },
+                            "timeout_seconds": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "format": "int32",
+                                "description": "Default execution timeout (seconds) snapshotted onto executions of this action.",
+                                "example": 300
                             },
                             "updated": {
                                 "type": "string",
@@ -11609,6 +13236,26 @@
                                 "description": "Action reference",
                                 "example": "slack.post_message"
                             },
+                            "artifact_retention_limit": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "format": "int32",
+                                "description": "Retention limit override for non-log artifacts created by this execution.",
+                                "example": 10
+                            },
+                            "artifact_retention_policy": {
+                                "oneOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/RetentionPolicyType",
+                                        "description": "Retention policy override for non-log artifacts created by this execution."
+                                    }
+                                ]
+                            },
                             "config": {
                                 "type": "object",
                                 "description": "Execution configuration/parameters"
@@ -11687,6 +13334,15 @@
                             "status": {
                                 "$ref": "#/components/schemas/ExecutionStatus",
                                 "description": "Execution status"
+                            },
+                            "timeout_seconds": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "format": "int32",
+                                "description": "Resolved execution timeout in seconds, snapshotted at creation time.",
+                                "example": 600
                             },
                             "updated": {
                                 "type": "string",
@@ -12362,6 +14018,56 @@
                     }
                 }
             },
+            "ApiResponse_RetentionConfig": {
+                "type": "object",
+                "description": "Standard API response wrapper",
+                "required": [
+                    "data"
+                ],
+                "properties": {
+                    "data": {
+                        "type": "object",
+                        "description": "Supervisor-owned runtime retention configuration.",
+                        "properties": {
+                            "advisory_lock_key": {
+                                "type": "integer",
+                                "format": "int64",
+                                "description": "Advisory lock key used to make accidental multi-supervisor deployments safe."
+                            },
+                            "batch_size": {
+                                "type": "integer",
+                                "format": "int64",
+                                "description": "Maximum rows to delete per target per cycle for regular tables."
+                            },
+                            "check_interval_seconds": {
+                                "type": "integer",
+                                "format": "int64",
+                                "description": "How often the supervisor runs retention, in seconds.",
+                                "minimum": 0
+                            },
+                            "dry_run": {
+                                "type": "boolean",
+                                "description": "Report candidates without deleting rows/chunks."
+                            },
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Enable runtime row retention globally."
+                            },
+                            "targets": {
+                                "$ref": "#/components/schemas/RetentionTargetsConfig",
+                                "description": "Per-target retention settings."
+                            }
+                        }
+                    },
+                    "message": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Optional message"
+                    }
+                }
+            },
             "ApiResponse_RuleResponse": {
                 "type": "object",
                 "description": "Standard API response wrapper",
@@ -12465,6 +14171,19 @@
                                 "type": "string",
                                 "description": "Pack reference",
                                 "example": "slack"
+                            },
+                            "permission_set_refs": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string"
+                                },
+                                "description": "Optional execution permission override. Null means inherit action default;\nempty array means force no execution API token.",
+                                "example": [
+                                    "core.agent_reader"
+                                ]
                             },
                             "ref": {
                                 "type": "string",
@@ -12614,10 +14333,33 @@
                             "runtime_ref",
                             "enabled",
                             "param_schema",
+                            "worker_selector",
+                            "worker_tolerations",
+                            "worker_affinity",
                             "created",
                             "updated"
                         ],
                         "properties": {
+                            "artifact_retention_limit": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "format": "int32",
+                                "description": "Per-sensor retention limit override for non-log artifacts created by sensor-owned executions.",
+                                "example": 10
+                            },
+                            "artifact_retention_policy": {
+                                "oneOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/RetentionPolicyType",
+                                        "description": "Per-sensor retention policy override for non-log artifacts created by sensor-owned executions."
+                                    }
+                                ]
+                            },
                             "created": {
                                 "type": "string",
                                 "format": "date-time",
@@ -12652,6 +14394,26 @@
                                 "type": "string",
                                 "description": "Human-readable label",
                                 "example": "CPU Monitoring Sensor"
+                            },
+                            "log_retention_limit": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "format": "int32",
+                                "description": "Per-sensor retention limit override for registered stdout/stderr log artifacts.",
+                                "example": 4
+                            },
+                            "log_retention_policy": {
+                                "oneOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/RetentionPolicyType",
+                                        "description": "Per-sensor retention policy override for registered stdout/stderr log artifacts."
+                                    }
+                                ]
                             },
                             "pack": {
                                 "type": [
@@ -12698,6 +14460,27 @@
                                 "format": "date-time",
                                 "description": "Last update timestamp",
                                 "example": "2024-01-13T10:30:00Z"
+                            },
+                            "worker_affinity": {
+                                "$ref": "#/components/schemas/WorkerAffinity",
+                                "description": "Worker label affinity and anti-affinity for this sensor process."
+                            },
+                            "worker_selector": {
+                                "type": "object",
+                                "description": "Worker labels required for this sensor process.",
+                                "additionalProperties": {
+                                    "type": "string"
+                                },
+                                "propertyNames": {
+                                    "type": "string"
+                                }
+                            },
+                            "worker_tolerations": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/WorkerToleration"
+                                },
+                                "description": "Worker taints tolerated by this sensor process."
                             }
                         }
                     },
@@ -13414,6 +15197,18 @@
                                 ],
                                 "example": "core"
                             },
+                            "permission_set_refs": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string"
+                                },
+                                "example": [
+                                    "core.agent_reader"
+                                ]
+                            },
                             "ref": {
                                 "type": "string",
                                 "example": "core.inbox"
@@ -13845,6 +15640,17 @@
                     }
                 }
             },
+            "CordonWorkerRequest": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                }
+            },
             "CreateActionRequest": {
                 "type": "object",
                 "description": "Request DTO for creating a new action",
@@ -13863,6 +15669,26 @@
                         "description": "Hint that this action may invoke the Attune MCP server and spawn child executions.\nWhen true, consumers (UI, CLI, timeline charts) render subtask views eagerly.",
                         "default": false,
                         "example": false
+                    },
+                    "artifact_retention_limit": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Optional per-action retention limit override for non-log artifacts created by executions.",
+                        "example": 10
+                    },
+                    "artifact_retention_policy": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RetentionPolicyType",
+                                "description": "Optional per-action retention policy override for non-log artifacts created by executions."
+                            }
+                        ]
                     },
                     "default_execution_permission_set_refs": {
                         "type": "array",
@@ -13883,6 +15709,15 @@
                         "description": "Action description",
                         "example": "Posts a message to a Slack channel"
                     },
+                    "enabled": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "Whether this action is enabled. Omitted defaults to true.",
+                        "default": true,
+                        "example": true
+                    },
                     "entrypoint": {
                         "type": "string",
                         "description": "Entry point for action execution (e.g., path to script, function name)",
@@ -13892,6 +15727,26 @@
                         "type": "string",
                         "description": "Human-readable label",
                         "example": "Post Message to Slack"
+                    },
+                    "log_retention_limit": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Optional per-action retention limit override for stdout/stderr execution log artifacts.",
+                        "example": 4
+                    },
+                    "log_retention_policy": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RetentionPolicyType",
+                                "description": "Optional per-action retention policy override for stdout/stderr execution log artifacts."
+                            }
+                        ]
                     },
                     "out_schema": {
                         "type": [
@@ -13916,6 +15771,30 @@
                         "type": "string",
                         "description": "Unique reference identifier (e.g., \"core.http\", \"aws.ec2.start_instance\")",
                         "example": "slack.post_message"
+                    },
+                    "reference_allowed_pack_refs": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Pack refs allowed to reference this action when visibility is restricted.",
+                        "example": [
+                            "incident_response",
+                            "deployments"
+                        ],
+                        "default": []
+                    },
+                    "reference_visibility": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/ActionReferenceVisibility",
+                                "description": "Pack-level visibility for references from rules, workflows, and queues.\nOmitted defaults to public."
+                            }
+                        ],
+                        "default": "public"
                     },
                     "required_worker_runtimes": {
                         "type": "object",
@@ -13946,6 +15825,15 @@
                         "description": "Optional semver version constraint for the runtime (e.g., \">=3.12\", \">=3.12,<4.0\", \"~18.0\")",
                         "example": ">=3.12"
                     },
+                    "timeout_seconds": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Optional default execution timeout in seconds for executions of this action.\nWhen omitted, executions fall back to the app-level\n`default_execution_timeout_seconds`.",
+                        "example": 300
+                    },
                     "worker_affinity": {
                         "oneOf": [
                             {
@@ -13966,6 +15854,104 @@
                         },
                         "description": "Tolerations that allow scheduling onto workers with matching taints.",
                         "default": []
+                    }
+                }
+            },
+            "CreateExecutionRequest": {
+                "type": "object",
+                "description": "Request DTO for creating a manual execution",
+                "required": [
+                    "action_ref",
+                    "parameters",
+                    "env_vars"
+                ],
+                "properties": {
+                    "action_ref": {
+                        "type": "string",
+                        "description": "Action reference to execute",
+                        "example": "slack.post_message"
+                    },
+                    "artifact_retention_limit": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Retention limit override for non-log artifacts created by this execution.\nOmit to inherit the action default.",
+                        "example": 10
+                    },
+                    "artifact_retention_policy": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RetentionPolicyType",
+                                "description": "Retention policy override for non-log artifacts created by this execution.\nOmit to inherit the action default."
+                            }
+                        ]
+                    },
+                    "env_vars": {
+                        "type": "object",
+                        "description": "Environment variables for this execution"
+                    },
+                    "parameters": {
+                        "type": "object",
+                        "description": "Execution parameters/configuration"
+                    },
+                    "permission_set_refs": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Permission set refs to apply to this execution's API token. Omit to use\nthe action default. Provide an empty array to force no API token.",
+                        "example": [
+                            "core.agent_reader"
+                        ]
+                    },
+                    "timeout_seconds": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Execution timeout override in seconds. Omit to inherit the action default\n(or the app-level `default_execution_timeout_seconds` when the action has\nno default). Must be a positive integer.",
+                        "example": 300
+                    },
+                    "worker_affinity": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Worker affinity override. Omit to inherit the action default; provide\n`{}` to explicitly clear affinity requirements/preferences."
+                    },
+                    "worker_selector": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Worker label selector override. Omit to inherit the action default;\nprovide `{}` to explicitly clear selector requirements."
+                    },
+                    "worker_tolerations": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "object"
+                        },
+                        "description": "Worker taint tolerations override. Omit to inherit the action default;\nprovide `[]` to explicitly clear tolerations.",
+                        "example": [
+                            {
+                                "effect": "no_schedule",
+                                "key": "dedicated",
+                                "operator": "equal",
+                                "value": "gpu"
+                            }
+                        ]
                     }
                 }
             },
@@ -14047,6 +16033,45 @@
                         "format": "date-time",
                         "description": "Optional timeout timestamp (when inquiry expires)",
                         "example": "2024-01-13T11:30:00Z"
+                    }
+                }
+            },
+            "CreateIntegrationTokenRequest": {
+                "type": "object",
+                "required": [
+                    "label"
+                ],
+                "properties": {
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "expires_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "label": {
+                        "type": "string"
+                    }
+                }
+            },
+            "CreateIntegrationTokenResponse": {
+                "type": "object",
+                "required": [
+                    "token",
+                    "integration_token"
+                ],
+                "properties": {
+                    "integration_token": {
+                        "$ref": "#/components/schemas/IntegrationTokenResponse"
+                    },
+                    "token": {
+                        "type": "string"
                     }
                 }
             },
@@ -14325,6 +16350,19 @@
                         "description": "Pack reference this rule belongs to",
                         "example": "slack"
                     },
+                    "permission_set_refs": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Permission set refs to apply to executions created by this rule. Omit to\ninherit the action default. Provide an empty array to force no API token.",
+                        "example": [
+                            "core.agent_reader"
+                        ]
+                    },
                     "ref": {
                         "type": "string",
                         "description": "Unique reference identifier (e.g., \"mypack.notify_on_error\")",
@@ -14404,6 +16442,26 @@
                     "trigger_ref"
                 ],
                 "properties": {
+                    "artifact_retention_limit": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Optional per-sensor retention limit override for non-log artifacts created by sensor-owned executions.",
+                        "example": 10
+                    },
+                    "artifact_retention_policy": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RetentionPolicyType",
+                                "description": "Optional per-sensor retention policy override for non-log artifacts created by sensor-owned executions."
+                            }
+                        ]
+                    },
                     "config": {
                         "type": [
                             "object",
@@ -14434,6 +16492,26 @@
                         "description": "Human-readable label",
                         "example": "CPU Monitoring Sensor"
                     },
+                    "log_retention_limit": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Optional per-sensor retention limit override for registered stdout/stderr log artifacts.",
+                        "example": 4
+                    },
+                    "log_retention_policy": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RetentionPolicyType",
+                                "description": "Optional per-sensor retention policy override for registered stdout/stderr log artifacts."
+                            }
+                        ]
+                    },
                     "pack_ref": {
                         "type": "string",
                         "description": "Pack reference this sensor belongs to",
@@ -14460,6 +16538,22 @@
                         "type": "string",
                         "description": "Trigger reference this sensor monitors for",
                         "example": "monitoring.cpu_threshold"
+                    },
+                    "worker_affinity": {
+                        "$ref": "#/components/schemas/WorkerAffinity",
+                        "description": "Worker label affinity and anti-affinity for this sensor process."
+                    },
+                    "worker_selector": {
+                        "type": "object",
+                        "description": "Worker labels required for this sensor process."
+                    },
+                    "worker_tolerations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/WorkerToleration"
+                        },
+                        "description": "Worker taints tolerated by this sensor process.",
+                        "default": []
                     }
                 }
             },
@@ -14580,6 +16674,19 @@
                             "null"
                         ],
                         "example": "core"
+                    },
+                    "permission_set_refs": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Permission set refs to apply to executions dispatched by this queue. Omit\nto inherit the dispatch action default. Provide an empty array to force no\nAPI token.",
+                        "example": [
+                            "core.agent_reader"
+                        ]
                     },
                     "ref": {
                         "type": "string",
@@ -15128,6 +17235,39 @@
                     }
                 }
             },
+            "ExecutionRescheduleResponse": {
+                "type": "object",
+                "description": "Response DTO for manual execution reschedule requests.",
+                "required": [
+                    "message",
+                    "attempt_count",
+                    "last_attempt_at",
+                    "execution"
+                ],
+                "properties": {
+                    "attempt_count": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Number of reschedule attempts recorded for this execution.",
+                        "example": 1
+                    },
+                    "execution": {
+                        "$ref": "#/components/schemas/ExecutionResponse",
+                        "description": "Current execution row after republish."
+                    },
+                    "last_attempt_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Timestamp for the recorded reschedule attempt.",
+                        "example": "2024-01-13T10:35:00Z"
+                    },
+                    "message": {
+                        "type": "string",
+                        "description": "Human-readable status of the republish request.",
+                        "example": "Execution request republished; pending scheduling"
+                    }
+                }
+            },
             "ExecutionResponse": {
                 "type": "object",
                 "description": "Response DTO for execution information",
@@ -15154,6 +17294,26 @@
                         "type": "string",
                         "description": "Action reference",
                         "example": "slack.post_message"
+                    },
+                    "artifact_retention_limit": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Retention limit override for non-log artifacts created by this execution.",
+                        "example": 10
+                    },
+                    "artifact_retention_policy": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RetentionPolicyType",
+                                "description": "Retention policy override for non-log artifacts created by this execution."
+                            }
+                        ]
                     },
                     "config": {
                         "type": "object",
@@ -15233,6 +17393,15 @@
                     "status": {
                         "$ref": "#/components/schemas/ExecutionStatus",
                         "description": "Execution status"
+                    },
+                    "timeout_seconds": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Resolved execution timeout in seconds, snapshotted at creation time.",
+                        "example": 600
                     },
                     "updated": {
                         "type": "string",
@@ -15372,6 +17541,15 @@
                     "status": {
                         "$ref": "#/components/schemas/ExecutionStatus",
                         "description": "Execution status"
+                    },
+                    "timeout_seconds": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Resolved execution timeout in seconds, snapshotted at creation time.",
+                        "example": 600
                     },
                     "trigger_ref": {
                         "type": [
@@ -15746,6 +17924,102 @@
                     }
                 }
             },
+            "IntegrationTokenResponse": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "identity_id",
+                    "label",
+                    "token_prefix",
+                    "token_suffix",
+                    "active",
+                    "created",
+                    "updated"
+                ],
+                "properties": {
+                    "active": {
+                        "type": "boolean"
+                    },
+                    "created": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "created_by": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int64"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "expires_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "id": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "identity_id": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "last_used_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "last_used_ip": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "revocation_reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "revoked_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "revoked_by": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int64"
+                    },
+                    "token_prefix": {
+                        "type": "string"
+                    },
+                    "token_suffix": {
+                        "type": "string"
+                    },
+                    "updated": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
             "KeyResponse": {
                 "type": "object",
                 "description": "Full key response with all details (value redacted in list views)",
@@ -15953,6 +18227,79 @@
                         "description": "User password"
                     }
                 }
+            },
+            "LogRetentionLimitPatch": {
+                "oneOf": [
+                    {
+                        "type": "object",
+                        "required": [
+                            "value",
+                            "op"
+                        ],
+                        "properties": {
+                            "op": {
+                                "type": "string",
+                                "enum": [
+                                    "set"
+                                ]
+                            },
+                            "value": {
+                                "type": "integer",
+                                "format": "int32"
+                            }
+                        }
+                    },
+                    {
+                        "type": "object",
+                        "required": [
+                            "op"
+                        ],
+                        "properties": {
+                            "op": {
+                                "type": "string",
+                                "enum": [
+                                    "clear"
+                                ]
+                            }
+                        }
+                    }
+                ]
+            },
+            "LogRetentionPolicyPatch": {
+                "oneOf": [
+                    {
+                        "type": "object",
+                        "required": [
+                            "value",
+                            "op"
+                        ],
+                        "properties": {
+                            "op": {
+                                "type": "string",
+                                "enum": [
+                                    "set"
+                                ]
+                            },
+                            "value": {
+                                "$ref": "#/components/schemas/RetentionPolicyType"
+                            }
+                        }
+                    },
+                    {
+                        "type": "object",
+                        "required": [
+                            "op"
+                        ],
+                        "properties": {
+                            "op": {
+                                "type": "string",
+                                "enum": [
+                                    "clear"
+                                ]
+                            }
+                        }
+                    }
+                ]
             },
             "LoginRequest": {
                 "type": "object",
@@ -16604,7 +18951,8 @@
                                 "pack_ref",
                                 "label",
                                 "is_workflow",
-                                "accesses_mcp"
+                                "accesses_mcp",
+                                "reference_visibility"
                             ],
                             "properties": {
                                 "accesses_mcp": {
@@ -16639,6 +18987,10 @@
                                     "type": "string",
                                     "description": "Action reference (globally unique identifier, e.g., \"slack.post_message\")",
                                     "example": "slack.post_message"
+                                },
+                                "reference_visibility": {
+                                    "$ref": "#/components/schemas/ActionReferenceVisibility",
+                                    "description": "Pack-level visibility for references from rules, workflows, and queues."
                                 },
                                 "runtime_ref": {
                                     "type": [
@@ -16677,7 +19029,9 @@
                                 "pack_ref",
                                 "label",
                                 "entrypoint",
+                                "enabled",
                                 "accesses_mcp",
+                                "reference_visibility",
                                 "created",
                                 "updated"
                             ],
@@ -16687,6 +19041,26 @@
                                     "description": "Hint that this action may invoke the Attune MCP server and spawn child executions.",
                                     "default": false,
                                     "example": false
+                                },
+                                "artifact_retention_limit": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "format": "int32",
+                                    "description": "Per-action retention limit override for non-log artifacts created by executions.",
+                                    "example": 10
+                                },
+                                "artifact_retention_policy": {
+                                    "oneOf": [
+                                        {
+                                            "type": "null"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/RetentionPolicyType",
+                                            "description": "Per-action retention policy override for non-log artifacts created by executions."
+                                        }
+                                    ]
                                 },
                                 "created": {
                                     "type": "string",
@@ -16712,6 +19086,11 @@
                                     "description": "Action description",
                                     "example": "Posts a message to a Slack channel"
                                 },
+                                "enabled": {
+                                    "type": "boolean",
+                                    "description": "Whether this action is enabled",
+                                    "example": true
+                                },
                                 "entrypoint": {
                                     "type": "string",
                                     "description": "Entry point",
@@ -16728,6 +19107,26 @@
                                     "description": "Human-readable label",
                                     "example": "Post Message to Slack"
                                 },
+                                "log_retention_limit": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "format": "int32",
+                                    "description": "Per-action retention limit override for stdout/stderr execution log artifacts.",
+                                    "example": 4
+                                },
+                                "log_retention_policy": {
+                                    "oneOf": [
+                                        {
+                                            "type": "null"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/RetentionPolicyType",
+                                            "description": "Per-action retention policy override for stdout/stderr execution log artifacts."
+                                        }
+                                    ]
+                                },
                                 "pack_ref": {
                                     "type": "string",
                                     "description": "Pack reference",
@@ -16737,6 +19136,21 @@
                                     "type": "string",
                                     "description": "Unique reference identifier",
                                     "example": "slack.post_message"
+                                },
+                                "reference_allowed_pack_refs": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    },
+                                    "description": "Pack refs allowed to reference this action when visibility is restricted.",
+                                    "example": [
+                                        "incident_response",
+                                        "deployments"
+                                    ]
+                                },
+                                "reference_visibility": {
+                                    "$ref": "#/components/schemas/ActionReferenceVisibility",
+                                    "description": "Pack-level visibility for references from rules, workflows, and queues."
                                 },
                                 "required_worker_runtimes": {
                                     "type": "object",
@@ -16766,6 +19180,15 @@
                                     ],
                                     "description": "Semver version constraint for the runtime",
                                     "example": ">=3.12"
+                                },
+                                "timeout_seconds": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "format": "int32",
+                                    "description": "Default execution timeout (seconds) snapshotted onto executions of this action.",
+                                    "example": 300
                                 },
                                 "updated": {
                                     "type": "string",
@@ -17174,6 +19597,15 @@
                                 "status": {
                                     "$ref": "#/components/schemas/ExecutionStatus",
                                     "description": "Execution status"
+                                },
+                                "timeout_seconds": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "format": "int32",
+                                    "description": "Resolved execution timeout in seconds, snapshotted at creation time.",
+                                    "example": 600
                                 },
                                 "trigger_ref": {
                                     "type": [
@@ -17657,6 +20089,19 @@
                                     "description": "Pack reference",
                                     "example": "slack"
                                 },
+                                "permission_set_refs": {
+                                    "type": [
+                                        "array",
+                                        "null"
+                                    ],
+                                    "items": {
+                                        "type": "string"
+                                    },
+                                    "description": "Optional execution permission override. Null means inherit action default;\nempty array means force no execution API token.",
+                                    "example": [
+                                        "core.agent_reader"
+                                    ]
+                                },
                                 "ref": {
                                     "type": "string",
                                     "description": "Unique reference identifier",
@@ -17777,6 +20222,26 @@
                                 "updated"
                             ],
                             "properties": {
+                                "artifact_retention_limit": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "format": "int32",
+                                    "description": "Per-sensor retention limit override for non-log artifacts created by sensor-owned executions.",
+                                    "example": 10
+                                },
+                                "artifact_retention_policy": {
+                                    "oneOf": [
+                                        {
+                                            "type": "null"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/RetentionPolicyType",
+                                            "description": "Per-sensor retention policy override for non-log artifacts created by sensor-owned executions."
+                                        }
+                                    ]
+                                },
                                 "created": {
                                     "type": "string",
                                     "format": "date-time",
@@ -17806,6 +20271,26 @@
                                     "type": "string",
                                     "description": "Human-readable label",
                                     "example": "CPU Monitoring Sensor"
+                                },
+                                "log_retention_limit": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "format": "int32",
+                                    "description": "Per-sensor retention limit override for registered stdout/stderr log artifacts.",
+                                    "example": 4
+                                },
+                                "log_retention_policy": {
+                                    "oneOf": [
+                                        {
+                                            "type": "null"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/RetentionPolicyType",
+                                            "description": "Per-sensor retention policy override for registered stdout/stderr log artifacts."
+                                        }
+                                    ]
                                 },
                                 "pack_ref": {
                                     "type": [
@@ -18180,16 +20665,60 @@
                                 "name",
                                 "worker_type",
                                 "worker_role",
+                                "heartbeat_stale",
+                                "cordoned",
+                                "health_state",
                                 "supported_runtimes",
                                 "load",
                                 "created",
                                 "updated"
                             ],
                             "properties": {
+                                "cordon_reason": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "cordoned": {
+                                    "type": "boolean",
+                                    "example": false
+                                },
+                                "cordoned_at": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date-time",
+                                    "example": "2026-04-11T13:26:37Z"
+                                },
+                                "cordoned_by": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "format": "int64",
+                                    "example": 1
+                                },
                                 "created": {
                                     "type": "string",
                                     "format": "date-time",
                                     "example": "2026-04-11T13:26:37Z"
+                                },
+                                "health_state": {
+                                    "$ref": "#/components/schemas/WorkerHealthState"
+                                },
+                                "heartbeat_age_seconds": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "format": "int64",
+                                    "example": 42
+                                },
+                                "heartbeat_stale": {
+                                    "type": "boolean",
+                                    "example": false
                                 },
                                 "host": {
                                     "type": [
@@ -18773,6 +21302,132 @@
                     }
                 }
             },
+            "RetentionConfig": {
+                "type": "object",
+                "description": "Supervisor-owned runtime retention configuration.",
+                "properties": {
+                    "advisory_lock_key": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "Advisory lock key used to make accidental multi-supervisor deployments safe."
+                    },
+                    "batch_size": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "Maximum rows to delete per target per cycle for regular tables."
+                    },
+                    "check_interval_seconds": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "How often the supervisor runs retention, in seconds.",
+                        "minimum": 0
+                    },
+                    "dry_run": {
+                        "type": "boolean",
+                        "description": "Report candidates without deleting rows/chunks."
+                    },
+                    "enabled": {
+                        "type": "boolean",
+                        "description": "Enable runtime row retention globally."
+                    },
+                    "targets": {
+                        "$ref": "#/components/schemas/RetentionTargetsConfig",
+                        "description": "Per-target retention settings."
+                    }
+                }
+            },
+            "RetentionPolicyType": {
+                "type": "string",
+                "enum": [
+                    "versions",
+                    "days",
+                    "hours",
+                    "minutes"
+                ]
+            },
+            "RetentionTargetConfig": {
+                "type": "object",
+                "description": "Runtime database row retention settings.\n\nA target with `max_age_seconds: None` keeps rows forever (purging disabled).\nA target with `max_age_seconds: Some(n)` purges rows older than `n` seconds.",
+                "properties": {
+                    "max_age_seconds": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int64",
+                        "description": "Maximum row age in seconds. `None` means keep forever (no purging).",
+                        "minimum": 0
+                    }
+                }
+            },
+            "RetentionTargetsConfig": {
+                "type": "object",
+                "description": "Per-table runtime retention targets.",
+                "properties": {
+                    "audit_events": {
+                        "$ref": "#/components/schemas/RetentionTargetConfig"
+                    },
+                    "continuous_aggregates": {
+                        "$ref": "#/components/schemas/RetentionTargetConfig"
+                    },
+                    "enforcements": {
+                        "$ref": "#/components/schemas/RetentionTargetConfig"
+                    },
+                    "events": {
+                        "$ref": "#/components/schemas/RetentionTargetConfig"
+                    },
+                    "execution_admission": {
+                        "$ref": "#/components/schemas/RetentionTargetConfig"
+                    },
+                    "execution_history": {
+                        "$ref": "#/components/schemas/RetentionTargetConfig"
+                    },
+                    "executions": {
+                        "$ref": "#/components/schemas/RetentionTargetConfig"
+                    },
+                    "inquiries": {
+                        "$ref": "#/components/schemas/RetentionTargetConfig"
+                    },
+                    "notifications": {
+                        "$ref": "#/components/schemas/RetentionTargetConfig"
+                    },
+                    "pack_test_executions": {
+                        "$ref": "#/components/schemas/RetentionTargetConfig"
+                    },
+                    "sensor_process_history": {
+                        "$ref": "#/components/schemas/RetentionTargetConfig"
+                    },
+                    "sensor_processes": {
+                        "$ref": "#/components/schemas/RetentionTargetConfig"
+                    },
+                    "webhook_event_logs": {
+                        "$ref": "#/components/schemas/RetentionTargetConfig"
+                    },
+                    "work_queue_dispatches": {
+                        "$ref": "#/components/schemas/RetentionTargetConfig"
+                    },
+                    "work_queue_items": {
+                        "$ref": "#/components/schemas/RetentionTargetConfig"
+                    },
+                    "worker_history": {
+                        "$ref": "#/components/schemas/RetentionTargetConfig"
+                    },
+                    "workers": {
+                        "$ref": "#/components/schemas/RetentionTargetConfig"
+                    }
+                }
+            },
+            "RevokeIntegrationTokenRequest": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                }
+            },
             "RuleResponse": {
                 "type": "object",
                 "description": "Response DTO for rule information",
@@ -18870,6 +21525,19 @@
                         "description": "Pack reference",
                         "example": "slack"
                     },
+                    "permission_set_refs": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Optional execution permission override. Null means inherit action default;\nempty array means force no execution API token.",
+                        "example": [
+                            "core.agent_reader"
+                        ]
+                    },
                     "ref": {
                         "type": "string",
                         "description": "Unique reference identifier",
@@ -18961,6 +21629,19 @@
                         "type": "string",
                         "description": "Pack reference",
                         "example": "slack"
+                    },
+                    "permission_set_refs": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Optional execution permission override. Null means inherit action default;\nempty array means force no execution API token.",
+                        "example": [
+                            "core.agent_reader"
+                        ]
                     },
                     "ref": {
                         "type": "string",
@@ -19156,10 +21837,33 @@
                     "runtime_ref",
                     "enabled",
                     "param_schema",
+                    "worker_selector",
+                    "worker_tolerations",
+                    "worker_affinity",
                     "created",
                     "updated"
                 ],
                 "properties": {
+                    "artifact_retention_limit": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Per-sensor retention limit override for non-log artifacts created by sensor-owned executions.",
+                        "example": 10
+                    },
+                    "artifact_retention_policy": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RetentionPolicyType",
+                                "description": "Per-sensor retention policy override for non-log artifacts created by sensor-owned executions."
+                            }
+                        ]
+                    },
                     "created": {
                         "type": "string",
                         "format": "date-time",
@@ -19194,6 +21898,26 @@
                         "type": "string",
                         "description": "Human-readable label",
                         "example": "CPU Monitoring Sensor"
+                    },
+                    "log_retention_limit": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Per-sensor retention limit override for registered stdout/stderr log artifacts.",
+                        "example": 4
+                    },
+                    "log_retention_policy": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RetentionPolicyType",
+                                "description": "Per-sensor retention policy override for registered stdout/stderr log artifacts."
+                            }
+                        ]
                     },
                     "pack": {
                         "type": [
@@ -19240,6 +21964,27 @@
                         "format": "date-time",
                         "description": "Last update timestamp",
                         "example": "2024-01-13T10:30:00Z"
+                    },
+                    "worker_affinity": {
+                        "$ref": "#/components/schemas/WorkerAffinity",
+                        "description": "Worker label affinity and anti-affinity for this sensor process."
+                    },
+                    "worker_selector": {
+                        "type": "object",
+                        "description": "Worker labels required for this sensor process.",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "propertyNames": {
+                            "type": "string"
+                        }
+                    },
+                    "worker_tolerations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/WorkerToleration"
+                        },
+                        "description": "Worker taints tolerated by this sensor process."
                     }
                 }
             },
@@ -19255,6 +22000,26 @@
                     "updated"
                 ],
                 "properties": {
+                    "artifact_retention_limit": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Per-sensor retention limit override for non-log artifacts created by sensor-owned executions.",
+                        "example": 10
+                    },
+                    "artifact_retention_policy": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RetentionPolicyType",
+                                "description": "Per-sensor retention policy override for non-log artifacts created by sensor-owned executions."
+                            }
+                        ]
+                    },
                     "created": {
                         "type": "string",
                         "format": "date-time",
@@ -19284,6 +22049,26 @@
                         "type": "string",
                         "description": "Human-readable label",
                         "example": "CPU Monitoring Sensor"
+                    },
+                    "log_retention_limit": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int32",
+                        "description": "Per-sensor retention limit override for registered stdout/stderr log artifacts.",
+                        "example": 4
+                    },
+                    "log_retention_policy": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RetentionPolicyType",
+                                "description": "Per-sensor retention policy override for registered stdout/stderr log artifacts."
+                            }
+                        ]
                     },
                     "pack_ref": {
                         "type": [
@@ -19427,6 +22212,58 @@
                     "total": {
                         "type": "integer",
                         "format": "int32"
+                    }
+                }
+            },
+            "TimeoutSecondsPatch": {
+                "oneOf": [
+                    {
+                        "type": "object",
+                        "required": [
+                            "value",
+                            "op"
+                        ],
+                        "properties": {
+                            "op": {
+                                "type": "string",
+                                "enum": [
+                                    "set"
+                                ]
+                            },
+                            "value": {
+                                "type": "integer",
+                                "format": "int32"
+                            }
+                        }
+                    },
+                    {
+                        "type": "object",
+                        "required": [
+                            "op"
+                        ],
+                        "properties": {
+                            "op": {
+                                "type": "string",
+                                "enum": [
+                                    "clear"
+                                ]
+                            }
+                        }
+                    }
+                ],
+                "description": "Explicit patch operation for a nullable action default timeout (seconds)."
+            },
+            "TokenLoginRequest": {
+                "type": "object",
+                "description": "Passwordless integration-token login request.",
+                "required": [
+                    "token"
+                ],
+                "properties": {
+                    "token": {
+                        "type": "string",
+                        "description": "Opaque integration token secret. Returned only once when an administrator creates the token.",
+                        "example": "attune_it_abc123..."
                     }
                 }
             },
@@ -19714,12 +22551,6 @@
             "UpdateActionRequest": {
                 "type": "object",
                 "description": "Request DTO for updating an action",
-                "required": [
-                    "required_worker_runtimes",
-                    "worker_selector",
-                    "param_schema",
-                    "out_schema"
-                ],
                 "properties": {
                     "accesses_mcp": {
                         "type": [
@@ -19728,6 +22559,28 @@
                         ],
                         "description": "Hint that this action may invoke the Attune MCP server and spawn child executions.",
                         "example": false
+                    },
+                    "artifact_retention_limit": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/LogRetentionLimitPatch",
+                                "description": "Patch the per-action retention limit override for non-log artifacts created by executions."
+                            }
+                        ]
+                    },
+                    "artifact_retention_policy": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/LogRetentionPolicyPatch",
+                                "description": "Patch the per-action retention policy override for non-log artifacts created by executions."
+                            }
+                        ]
                     },
                     "default_execution_permission_set_refs": {
                         "type": [
@@ -19750,6 +22603,14 @@
                         "description": "Action description",
                         "example": "Posts a message to a Slack channel with enhanced features"
                     },
+                    "enabled": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "Whether this action is enabled.",
+                        "example": true
+                    },
                     "entrypoint": {
                         "type": [
                             "string",
@@ -19766,6 +22627,28 @@
                         "description": "Human-readable label",
                         "example": "Post Message to Slack (Updated)"
                     },
+                    "log_retention_limit": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/LogRetentionLimitPatch",
+                                "description": "Patch the per-action retention limit override for stdout/stderr execution log artifacts."
+                            }
+                        ]
+                    },
+                    "log_retention_policy": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/LogRetentionPolicyPatch",
+                                "description": "Patch the per-action retention policy override for stdout/stderr execution log artifacts."
+                            }
+                        ]
+                    },
                     "out_schema": {
                         "type": [
                             "object",
@@ -19779,6 +22662,31 @@
                             "null"
                         ],
                         "description": "Parameter schema (StackStorm-style with inline required/secret)"
+                    },
+                    "reference_allowed_pack_refs": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Replace the restricted visibility allow-list.",
+                        "example": [
+                            "incident_response",
+                            "deployments"
+                        ]
+                    },
+                    "reference_visibility": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/ActionReferenceVisibility",
+                                "description": "Pack-level visibility for references from rules, workflows, and queues."
+                            }
+                        ]
                     },
                     "required_worker_runtimes": {
                         "type": [
@@ -19812,6 +22720,17 @@
                             {
                                 "$ref": "#/components/schemas/RuntimeVersionConstraintPatch",
                                 "description": "Optional semver version constraint patch for the runtime."
+                            }
+                        ]
+                    },
+                    "timeout_seconds": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/TimeoutSecondsPatch",
+                                "description": "Patch the per-action default execution timeout (seconds)."
                             }
                         ]
                     },
@@ -20143,6 +23062,19 @@
                         "description": "Human-readable label",
                         "example": "Notify on Error (Updated)"
                     },
+                    "permission_set_refs": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Permission set refs to apply to executions created by this rule. Omit to\nkeep the current value. Provide null to inherit the action default, or an\nempty array to force no API token.",
+                        "example": [
+                            "core.agent_reader"
+                        ]
+                    },
                     "trigger_params": {
                         "type": [
                             "object",
@@ -20217,10 +23149,29 @@
             "UpdateSensorRequest": {
                 "type": "object",
                 "description": "Request DTO for updating a sensor",
-                "required": [
-                    "param_schema"
-                ],
                 "properties": {
+                    "artifact_retention_limit": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/LogRetentionLimitPatch",
+                                "description": "Patch the per-sensor retention limit override for non-log artifacts created by sensor-owned executions."
+                            }
+                        ]
+                    },
+                    "artifact_retention_policy": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/LogRetentionPolicyPatch",
+                                "description": "Patch the per-sensor retention policy override for non-log artifacts created by sensor-owned executions."
+                            }
+                        ]
+                    },
                     "description": {
                         "type": [
                             "string",
@@ -20253,12 +23204,62 @@
                         "description": "Human-readable label",
                         "example": "CPU Monitoring Sensor (Updated)"
                     },
+                    "log_retention_limit": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/LogRetentionLimitPatch",
+                                "description": "Patch the per-sensor retention limit override for registered stdout/stderr log artifacts."
+                            }
+                        ]
+                    },
+                    "log_retention_policy": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/LogRetentionPolicyPatch",
+                                "description": "Patch the per-sensor retention policy override for registered stdout/stderr log artifacts."
+                            }
+                        ]
+                    },
                     "param_schema": {
                         "type": [
                             "object",
                             "null"
                         ],
                         "description": "Parameter schema (StackStorm-style with inline required/secret)"
+                    },
+                    "worker_affinity": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/WorkerAffinity",
+                                "description": "Worker label affinity and anti-affinity for this sensor process."
+                            }
+                        ]
+                    },
+                    "worker_selector": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Worker labels required for this sensor process."
+                    },
+                    "worker_tolerations": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "$ref": "#/components/schemas/WorkerToleration"
+                        },
+                        "description": "Worker taints tolerated by this sensor process."
                     }
                 }
             },
@@ -20449,6 +23450,19 @@
                             {
                                 "$ref": "#/components/schemas/NullableStringPatch"
                             }
+                        ]
+                    },
+                    "permission_set_refs": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Permission set refs to apply to executions dispatched by this queue. Omit\nto keep the current value. Provide null to inherit the dispatch action\ndefault, or an empty array to force no API token.",
+                        "example": [
+                            "core.agent_reader"
                         ]
                     },
                     "update_strategy": {
@@ -20893,6 +23907,18 @@
                         ],
                         "example": "core"
                     },
+                    "permission_set_refs": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "example": [
+                            "core.agent_reader"
+                        ]
+                    },
                     "ref": {
                         "type": "string",
                         "example": "core.inbox"
@@ -21014,6 +24040,17 @@
                         }
                     }
                 }
+            },
+            "WorkerHealthState": {
+                "type": "string",
+                "enum": [
+                    "active",
+                    "busy",
+                    "cordoned",
+                    "offline",
+                    "error",
+                    "inactive"
+                ]
             },
             "WorkerLabelExpression": {
                 "type": "object",
@@ -21147,17 +24184,6 @@
                     }
                 }
             },
-            "WorkerHealthState": {
-                "type": "string",
-                "enum": [
-                    "active",
-                    "busy",
-                    "cordoned",
-                    "offline",
-                    "error",
-                    "inactive"
-                ]
-            },
             "WorkerRole": {
                 "type": "string",
                 "enum": [
@@ -21233,22 +24259,39 @@
                     "updated"
                 ],
                 "properties": {
+                    "cordon_reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "cordoned": {
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "cordoned_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "example": "2026-04-11T13:26:37Z"
+                    },
+                    "cordoned_by": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "format": "int64",
+                        "example": 1
+                    },
                     "created": {
                         "type": "string",
                         "format": "date-time",
                         "example": "2026-04-11T13:26:37Z"
                     },
-                    "host": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "example": "worker-build-01"
-                    },
-                    "id": {
-                        "type": "integer",
-                        "format": "int64",
-                        "example": 1
+                    "health_state": {
+                        "$ref": "#/components/schemas/WorkerHealthState"
                     },
                     "heartbeat_age_seconds": {
                         "type": [
@@ -21262,34 +24305,17 @@
                         "type": "boolean",
                         "example": false
                     },
-                    "cordoned": {
-                        "type": "boolean",
-                        "example": false
-                    },
-                    "cordon_reason": {
+                    "host": {
                         "type": [
                             "string",
                             "null"
-                        ]
-                    },
-                    "cordoned_by": {
-                        "type": [
-                            "integer",
-                            "null"
                         ],
+                        "example": "worker-build-01"
+                    },
+                    "id": {
+                        "type": "integer",
                         "format": "int64",
                         "example": 1
-                    },
-                    "cordoned_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time",
-                        "example": "2026-04-11T13:26:37Z"
-                    },
-                    "health_state": {
-                        "$ref": "#/components/schemas/WorkerHealthState"
                     },
                     "last_heartbeat": {
                         "type": [
@@ -21340,17 +24366,6 @@
                     },
                     "worker_type": {
                         "$ref": "#/components/schemas/WorkerType"
-                    }
-                }
-            },
-            "CordonWorkerRequest": {
-                "type": "object",
-                "properties": {
-                    "reason": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
                     }
                 }
             },

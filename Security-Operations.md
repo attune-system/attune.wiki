@@ -43,6 +43,7 @@ Regularly review:
 - Admin role membership.
 - Broad unconstrained grants.
 - Key decrypt grants.
+- Event, enforcement, and execution decrypt grants.
 - Artifact private access grants.
 - Audit-log read grants.
 - Execution permission sets that can be delegated to actions or AI agents.
@@ -56,6 +57,7 @@ Review events for:
 - RBAC denials.
 - Identity/role/permission changes.
 - Key read/decrypt/create/update/delete.
+- Event/enforcement/execution secret disclosure.
 - Artifact create/update/delete/download.
 - Pack upload/register/install/delete.
 - Manual execution requests.

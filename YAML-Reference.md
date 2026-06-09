@@ -31,6 +31,20 @@ my_pack/
 
 The pack loader imports components in dependency order: permission sets, runtimes, triggers, actions/workflow definitions, queues, rules, then sensors.
 
+## Enabled flag semantics
+
+Pack-deployed actions, triggers, sensors, rules, and queues all support an optional `enabled` boolean in their YAML metadata.
+
+| YAML state | New metadata record | Existing metadata record on pack reload |
+| --- | --- | --- |
+| `enabled: true` | Created enabled | Updated to enabled |
+| `enabled: false` | Created disabled | Updated to disabled |
+| Field omitted | Created enabled | Existing enabled state is preserved |
+
+This lets packs ship components enabled by default while still allowing operators to disable a component and safely reload or reinstall a pack without the omission of `enabled` re-enabling it. For work queues, `accepting_new_items` follows the same reload rule: an omitted field defaults to `true` on create and preserves the current value on update.
+
+Operationally, disabled components are respected by their owning subsystem: disabled triggers reject new event creation, disabled rules are skipped, disabled sensors are stopped/not run, disabled queues are not dispatched, and disabled actions cannot be manually executed or scheduled by the executor.
+
 ## Pack manifest
 
 `pack.yaml`:
@@ -125,7 +139,7 @@ grants:
       owner_refs: [my_pack, my_pack.agent_triage]
 ```
 
-Supported grant resources include `packs`, `actions`, `queues`, `rules`, `triggers`, `executions`, `events`, `enforcements`, `inquiries`, `keys`, `artifacts`, `runtimes`, `workers`, `identities`, `permissions`, and `audit_log`.
+Supported grant resources include `packs`, `actions`, `queues`, `queue_items`, `rules`, `triggers`, `executions`, `events`, `enforcements`, `inquiries`, `keys`, `artifacts`, `runtimes`, `workers`, `identities`, `permissions`, and `audit_log`.
 
 ## Runtime
 
@@ -257,6 +271,7 @@ entry_point: fetch.py
 parameter_delivery: stdin
 parameter_format: json
 output_format: json
+timeout_seconds: 300
 log_retention_policy: versions
 log_retention_limit: 4
 parameters:
@@ -276,6 +291,63 @@ output:
     type: string
 ```
 
+Trigger schemas can also mark event fields as secret. Event ingress and webhook ingress redact those fields before storing the event:
+
+```yaml
+ref: demo.external_alert
+label: External Alert
+parameters:
+  service:
+    type: string
+  api_key:
+    type: string
+    secret: true
+```
+
+Rules may map a secret event field only into an action parameter that is also marked `secret: true`. Mapping a secret source into a non-secret action parameter is rejected so secret material does not leak into readable enforcement or execution config.
+
+`timeout_seconds` is an action-level default execution timeout in seconds. It must be positive when set. When an execution is created, Attune snapshots the resolved timeout onto `execution.timeout_seconds` using this order: explicit execution override, workflow task `timeout`, action `timeout_seconds`, then platform `default_execution_timeout_seconds`.
+
+Action reference visibility controls which packs may call an action from rules, workflow tasks, and queues. Omitted `reference_visibility` defaults to `public`.
+
+| `reference_visibility` | Meaning |
+| --- | --- |
+| `public` | Any pack, plus ad-hoc metadata with no pack context, may reference the action. |
+| `private` | Only the action's owning pack may reference it. |
+| `restricted` | The owning pack and packs listed in `reference_allowed_pack_refs` may reference it. |
+
+Example:
+
+```yaml
+reference_visibility: restricted
+reference_allowed_pack_refs:
+  - incidents
+  - deployments
+```
+
+Trigger reference visibility controls which packs may subscribe to a trigger from rules. Omitted `reference_visibility` defaults to `public`.
+
+| `reference_visibility` | Meaning |
+| --- | --- |
+| `public` | Rules from any pack may subscribe to the trigger. |
+| `private` | Only rules in the trigger's owning pack may subscribe to it. |
+| `restricted` | Rules in the owning pack and packs listed in `reference_allowed_pack_refs` may subscribe to it. |
+
+Example trigger:
+
+```yaml
+ref: shared_alerts.alert_created
+label: Alert Created
+reference_visibility: restricted
+reference_allowed_pack_refs:
+  - incidents
+  - notifications
+parameters: {}
+output:
+  alert_id:
+    type: string
+```
+
 Action with execution API access and worker placement:
 
 ```yaml
@@ -288,6 +360,8 @@ parameter_delivery: stdin
 parameter_format: json
 output_format: json
 accesses_mcp: true
+timeout_seconds: 900
+reference_visibility: private
 default_execution_permission_set_refs:
   - standard
   - my_pack.agent_limited_tools
@@ -374,6 +448,14 @@ output_map:
   deployment_id: "{{ workflow.deployment_id }}"
 ```
 
+Workflow task `timeout` is a per-child-execution override in seconds. Timeouts are terminal execution status `timeout`, can be matched with `timed_out()` transitions, and qualify for task retry when a `retry` block has attempts remaining.
+
+Workflow task `action` refs are validated against the target action's `reference_visibility`. Cross-pack tasks can call only public actions or restricted actions whose `reference_allowed_pack_refs` includes the workflow action's pack.
+
+Rule `trigger_ref` values are validated against the target trigger's `reference_visibility`. Cross-pack rules can subscribe only to public triggers or restricted triggers whose `reference_allowed_pack_refs` includes the rule's pack.
+
+Queue visibility uses the same `public`/`private`/`restricted` model. Cross-pack queue producers can target public queues or restricted queues whose `reference_allowed_pack_refs` includes the producer pack; private queues are same-pack only. Queue definition permissions use `queues:*`, while item operations use `queue_items:*`.
+
 ## Queue
 
 Single-item queue:
@@ -383,6 +465,9 @@ ref: my_pack.items
 label: Item Queue
 enabled: true
 accepting_new_items: true
+reference_visibility: restricted
+reference_allowed_pack_refs:
+  - partner_pack
 dispatch_action: my_pack.process_item
 batch_mode: single
 default_priority: 0
@@ -445,6 +530,10 @@ config:
   ack_contract:
     version: 1
 ```
+
+Queue-dispatched executions use the dispatch action's timeout default unless the execution creation path supplies a more specific override. If a queue dispatch times out before returning a valid `queue_ack`, leased items are treated as retry candidates and then capped by `config.dispatch.retry_limit`. The default retry limit is `0`, so configure a positive value when timeout retry is desired.
+
+Queue `dispatch_action` refs are also validated against action reference visibility. Pack-owned queues use their queue pack as the referencing pack; ad-hoc queues can dispatch only public actions.
 
 ## Sensor
 

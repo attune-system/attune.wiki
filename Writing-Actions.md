@@ -63,6 +63,43 @@ Do not expect:
 
 The worker merges permitted secrets into the same top-level parameter object before delivery.
 
+## Execution timeout defaults
+
+Actions can declare a default execution timeout:
+
+```yaml
+timeout_seconds: 300
+```
+
+`timeout_seconds` is the maximum wall-clock runtime, in seconds, for executions of that action. It must be a positive integer. When omitted, executions inherit the platform default from `default_execution_timeout_seconds` (600 seconds unless configured otherwise).
+
+Timeouts are snapshotted onto each execution when the execution is created. Changing an action's `timeout_seconds` or the platform default affects future executions only; already-created executions keep their stored `execution.timeout_seconds`.
+
+At runtime the worker enforces the snapshotted timeout by sending SIGTERM to the action process group. If the process has not exited after 10 seconds, the worker sends SIGKILL. Timed-out executions finish with status `timeout`, not `failed`.
+
+Manual executions and reruns can override the action default for that single execution. Workflow tasks can also set their own `timeout`, which becomes the timeout snapshot for the child execution.
+
+## Reference visibility
+
+Actions can control which packs may reference them from rules, workflow tasks, and work queues:
+
+```yaml
+reference_visibility: restricted
+reference_allowed_pack_refs:
+  - incidents
+  - deployments
+```
+
+`reference_visibility` defaults to `public` when omitted.
+
+| Visibility | Who may reference the action |
+| --- | --- |
+| `public` | Any rule, workflow, or work queue may reference it. |
+| `private` | Only metadata owned by the same pack as the action may reference it. |
+| `restricted` | The owning pack and packs listed in `reference_allowed_pack_refs` may reference it. |
+
+Ad-hoc metadata that has no pack context can reference only `public` actions. Create/update operations for rules, workflows, and work queues validate the target action's reference policy before saving. Tightening an action from `public` to `private`/`restricted`, or shrinking the allow-list, is rejected if existing rules, workflows, or queues would become invalid.
+
 ## Parameter delivery
 
 Preferred:
@@ -210,6 +247,10 @@ enabled: true
 runner_type: python
 runtime_version: ">=3.12"
 entry_point: full_example.py
+timeout_seconds: 300
+reference_visibility: restricted
+reference_allowed_pack_refs:
+  - support
 
 parameter_delivery: stdin
 parameter_format: json

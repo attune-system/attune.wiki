@@ -24,6 +24,7 @@ Set `ATTUNE_CONFIG` to choose the base config file. Set `ATTUNE__ENVIRONMENT` to
 | `packs_base_dir` | Installed pack directory. |
 | `runtime_envs_dir` | Runtime environment root. |
 | `artifacts_dir` | File artifact root. |
+| `default_execution_timeout_seconds` | Platform fallback timeout for action executions, in seconds. Defaults to `600`; must be greater than zero. Snapshotted onto new executions after execution/workflow/action-specific overrides are considered. |
 | `security.jwt_secret` | JWT signing/verification secret. |
 | `security.encryption_key` | Key encryption secret. |
 | `security.oidc` | OIDC provider settings. |
@@ -49,6 +50,7 @@ ATTUNE__SERVER__PORT=8080
 ATTUNE__SERVER__CORS_ORIGINS=http://localhost:3000
 ATTUNE__SECURITY__JWT_SECRET=...
 ATTUNE__SECURITY__ENCRYPTION_KEY=...
+ATTUNE__DEFAULT_EXECUTION_TIMEOUT_SECONDS=600
 ATTUNE__AGENT__BINARY_DIR=/opt/attune/agent
 ATTUNE__WORKER__EXECUTION_LOG_RETENTION_POLICY=versions
 ATTUNE__WORKER__EXECUTION_LOG_RETENTION_LIMIT=4

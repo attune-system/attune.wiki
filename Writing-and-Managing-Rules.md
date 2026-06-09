@@ -31,6 +31,10 @@ Rules can be deployed declaratively with packs from `rules/*.yaml`. Rules create
 | `is_adhoc` | True for API-created rules. |
 | `owner_identity` | Identity that registered the rule. Rule-triggered executions are attributed to this identity when available; system/legacy rules can fall back to the system identity. |
 
+`action_ref` must satisfy the target action's reference visibility. Rules in the same pack as the action may reference private or restricted actions. Cross-pack rules may reference public actions, or restricted actions whose allow-list includes the rule's `pack_ref`. Rules without a pack context can reference only public actions.
+
+`trigger_ref` must satisfy the target trigger's reference visibility. Rules in the same pack as the trigger may subscribe to private or restricted triggers. Cross-pack rules may subscribe to public triggers, or restricted triggers whose `reference_allowed_pack_refs` includes the rule's `pack_ref`. Rules without a pack context can subscribe only to public triggers.
+
 ## Basic rule example
 
 Rule YAML files live under `rules/*.yaml` in a pack. Pack-loaded rules are installed as non-ad-hoc metadata owned by the pack.
@@ -244,7 +248,7 @@ Read and list rules:
 | `POST /api/v1/rules/{ref}/enable` | Enable a rule. |
 | `POST /api/v1/rules/{ref}/disable` | Disable a rule. |
 
-Create/update validates referenced pack, action, and trigger refs. It also validates `action_params` against the action parameter schema and `trigger_params` against the trigger schema.
+Create/update validates referenced pack, action, and trigger refs. It also checks the target action's reference visibility and the target trigger's subscription visibility, validates `action_params` against the action parameter schema, and validates `trigger_params` against the trigger schema.
 
 ## CLI operations
 

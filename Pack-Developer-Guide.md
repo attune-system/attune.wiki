@@ -70,6 +70,70 @@ The pack loader deploys these metadata files from an installed pack:
 
 Pack-loaded rules are declarative and non-ad-hoc. API/UI-created rules remain ad-hoc and are preserved separately. Keys, identities, role assignments, and pack configuration values are environment data; document them in the pack README or install guide rather than committing secrets or environment-specific assignments to the pack.
 
+### Action reference visibility
+
+Actions can declare `reference_visibility` to control whether other packs may call them from rules, workflow tasks, and work queues. The default is `public` when the field is omitted.
+
+| Visibility | Cross-pack reference behavior |
+| --- | --- |
+| `public` | Any pack may reference the action. |
+| `private` | Only the action's owning pack may reference it. |
+| `restricted` | The owning pack and packs in `reference_allowed_pack_refs` may reference it. |
+
+Use `private` for implementation details that should not become a pack API. Use `restricted` when a helper pack is intentionally shared with a known set of dependent packs:
+
+```yaml
+ref: shared_helpers.create_ticket
+label: Create Ticket
+reference_visibility: restricted
+reference_allowed_pack_refs:
+  - incidents
+  - maintenance
+```
+
+The pack loader and API validate rule `action_ref`, workflow task `action`, and queue `dispatch_action` values against this policy. Tightening an existing action's visibility is blocked while incompatible external references exist.
+
+### Trigger reference visibility
+
+Triggers can declare the same `reference_visibility` and `reference_allowed_pack_refs` fields to control which packs may subscribe to them from rules. The default is `public` when omitted.
+
+| Visibility | Cross-pack subscription behavior |
+| --- | --- |
+| `public` | Rules from any pack may subscribe to the trigger. |
+| `private` | Only rules in the trigger's owning pack may subscribe to it. |
+| `restricted` | The owning pack and packs in `reference_allowed_pack_refs` may subscribe to it. |
+
+Use `private` for pack-internal event contracts. Use `restricted` when a pack intentionally exposes an event contract to a known set of dependent packs:
+
+```yaml
+ref: shared_alerts.alert_created
+label: Alert Created
+reference_visibility: restricted
+reference_allowed_pack_refs:
+  - incidents
+  - notifications
+parameters: {}
+output:
+  alert_id:
+    type: string
+```
+
+The pack loader and API validate rule `trigger_ref` values against this policy. Tightening an existing trigger's visibility is blocked while incompatible external rule subscriptions exist.
+
+### Enabled state during pack reloads
+
+Actions, triggers, sensors, rules, and work queues can all declare `enabled: true` or `enabled: false` in their metadata YAML. When the field is present, pack installation or reload applies that explicit value. When the field is omitted, new records default to enabled, while existing records keep their current enabled/disabled state.
+
+Use this intentionally:
+
+- Include `enabled: false` when a pack should install a component disabled until an operator configures it.
+- Omit `enabled` when a pack should not override an operator's current enabled/disabled choice during reload.
+- Include `enabled: true` when pack reloads should force the component back on.
+
+For declarative work queues, `accepting_new_items` has the same create/update behavior: omitted means `true` on create and "preserve current value" on reload.
+
+At runtime, disabling is non-destructive: metadata remains visible, but active behavior stops. Disabled triggers reject new event creation, disabled sensors stop or remain stopped, disabled rules do not create enforcements, disabled queues do not dispatch items, and disabled actions cannot be scheduled or manually executed.
+
 ## Pack manifest
 
 `pack.yaml` identifies the pack:

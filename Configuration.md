@@ -51,6 +51,25 @@ ATTUNE__SECURITY__ENCRYPTION_KEY="$(openssl rand -base64 32)"
 
 Pack directories should be read-only in worker containers. Runtime dependencies belong in `runtime_envs_dir`, not inside the pack directory.
 
+## Execution timeout default
+
+`default_execution_timeout_seconds` sets the platform fallback for action execution runtime:
+
+```yaml
+default_execution_timeout_seconds: 600
+```
+
+The value is in seconds and must be greater than zero. Attune snapshots the resolved timeout onto each execution row at creation time. Resolution order is:
+
+1. Explicit execution timeout override.
+2. Workflow task `timeout` for workflow child executions.
+3. Action `timeout_seconds`.
+4. `default_execution_timeout_seconds`.
+
+Changing this setting affects future executions only. Existing execution rows keep their stored `execution.timeout_seconds`.
+
+The worker enforces the snapshotted value by terminating the action process group when the timeout expires.
+
 ## Agent binary downloads
 
 The API can serve agent binaries through the agent binary endpoint when `agent.binary_dir` is configured. `agent.bootstrap_token` is required; clients must provide it with:

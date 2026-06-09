@@ -76,7 +76,7 @@ Canonical task fields:
 | `permission_set_refs` | Optional execution-token permission refs for this child execution. Use a string, array of strings, or template resolving to either. Omit it to use the target action defaults; use `standard` for action/pack-scoped key and artifact access. The singular alias `permission_set_ref` is also accepted. |
 | `next` | Ordered transition list evaluated when the task reaches a terminal result. Each transition can include `when`, `publish`, and `do`. |
 | `retry` | Retry policy for failed or timed-out child executions. Contains `count`, `delay`, `backoff`, optional `max_delay`, and optional `on_error`. `on_error` is parsed and preserved, but the current scheduler retries based on failed/timeout status and remaining retry count rather than evaluating `on_error`. |
-| `timeout` | Maximum runtime in seconds for the child execution. Timeout transitions can use `timed_out()`. |
+| `timeout` | Maximum runtime in seconds for the child execution. Must be positive when set. Timeout transitions can use `timed_out()`. |
 | `with_items` | Expression used for item expansion. Arrays expand into one child execution per element; non-array values are wrapped as a single item. |
 | `batch_size` | Optional positive batch size metadata for itemized tasks. It is parsed and preserved, but current dispatch behavior is controlled by `concurrency`, not batch grouping. |
 | `concurrency` | Maximum number of `with_items` children published at once. Defaults to serial execution when omitted. |
@@ -87,6 +87,8 @@ Canonical task fields:
 | `__chart_meta__` | Visual-builder metadata such as canvas position. The backend preserves it but does not use it for execution behavior. |
 
 The UI model does not use task `type` or task-level `when`; conditions belong on transitions.
+
+Task `action` refs must satisfy the target action's reference visibility. A workflow action may call private or restricted actions in its own pack. Cross-pack calls are allowed only when the target action is public or restricted and the workflow action's pack is in the target action's allow-list.
 
 Legacy fields `on_success`, `on_failure`, `on_complete`, `on_timeout`, `decision`, and task-level `publish` are parsed for older workflow files and normalized into `next`. New workflows should use `next` directly.
 
@@ -212,15 +214,34 @@ Arrays create one child execution row per element. Non-array values are wrapped 
 ## Retries and timeouts
 
 ```yaml
-retry:
-  count: 3
-  delay: 5
-  backoff: exponential
-  max_delay: 60
-timeout: 300
+tasks:
+  - name: call_api
+    action: my_pack.fetch
+    input:
+      url: "{{ parameters.url }}"
+    retry:
+      count: 3
+      delay: 5
+      backoff: exponential
+      max_delay: 60
+    timeout: 300
+    next:
+      - when: "{{ timed_out() }}"
+        do:
+          - escalate
+      - when: "{{ failed() }}"
+        do:
+          - rollback
+      - when: "{{ succeeded() }}"
+        do:
+          - continue
 ```
 
-Retries create new child executions preserving workflow lineage and original execution references.
+Task `timeout` overrides the target action's default timeout for that child execution. If omitted, the child execution snapshots the target action's `timeout_seconds`, or the platform `default_execution_timeout_seconds` when the action has no default. The snapshot is stored on `execution.timeout_seconds`, so later changes to action or platform defaults do not change already-created workflow children.
+
+When a task reaches its timeout, the worker terminates the action process and marks the child execution `timeout`. `timed_out()` transitions match only that status; `failed()` matches non-timeout failures.
+
+Retries create new child executions preserving workflow lineage, original execution references, and the same snapshotted timeout. Timeouts qualify for workflow task retry when a `retry` block is present and attempts remain.
 
 ## Inquiries
 

@@ -23,8 +23,9 @@ Start troubleshooting from the execution, then follow the event, queue, worker, 
 5. Check action stderr/log artifacts.
 6. Check permission refs if `ATTUNE_API_TOKEN` is missing.
 7. Check runtime env setup logs for dependency failures.
-8. Check RabbitMQ queue depth if execution is stuck before running.
-9. If status is `abandoned`, check whether the assigned worker went stale or offline mid-run.
+8. If status is `timeout`, compare `execution.timeout_seconds` with the action's expected runtime and check whether the process ignored SIGTERM before SIGKILL escalation.
+9. Check RabbitMQ queue depth if execution is stuck before running.
+10. If status is `abandoned`, check whether the assigned worker went stale or offline mid-run.
 
 ## Workflow troubleshooting
 
@@ -32,6 +33,7 @@ Start troubleshooting from the execution, then follow the event, queue, worker, 
 | --- | --- |
 | Parent remains running | Child executions, terminal statuses, workflow advancement logs. |
 | Transition did not fire | `when` expression, `result()` shape, published variable names. |
+| Timeout transition did not fire | Child execution status is `timeout`, task has a `timed_out()` transition, and retry attempts are exhausted or absent. |
 | Template value is string not object | Mixed string template vs pure `{{ expr }}`. |
 | with_items stalls | In-flight children, pending requested siblings, concurrency value. |
 | Inquiry does not resume | Assignee, response API, inquiry timeout, executor completion listener. |
@@ -44,6 +46,7 @@ Start troubleshooting from the execution, then follow the event, queue, worker, 
 | Items stay queued | Queue `enabled`, resolved concurrency/batch settings, dispatcher logs. |
 | Items leased but not running | Dispatch row status, RabbitMQ publish, executor recovery. |
 | Items fail immediately | Action result `queue_ack`, retry limit, action errors. |
+| Items fail after timeout | Dispatch action timeout, missing `queue_ack`, and `config.dispatch.retry_limit`; default retry limit is `0`. |
 | Sequential queue too slow | `inter_execution_delay_seconds`, resolved concurrency. |
 | Lifecycle notification missing | Confirm the core pack loaded `core.queue_started` and `core.queue_empty`, then inspect recent `event` rows for the queue id/ref. |
 
