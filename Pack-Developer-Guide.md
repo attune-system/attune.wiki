@@ -9,6 +9,7 @@ Packs are the unit of reuse in Attune. A good pack is self-contained, declarativ
 ```text
 my_pack/
   pack.yaml
+  pack-icon.svg           # Optional web UI icon; svg/png/jpg/jpeg/ico supported
   README.md
   requirements.txt        # Python pack dependencies, if needed
   package.json            # Node.js pack dependencies, if needed
@@ -59,6 +60,7 @@ The pack loader deploys these metadata files from an installed pack:
 | Metadata | Location | Notes |
 | --- | --- | --- |
 | Pack manifest | `pack.yaml` | Pack identity, config schema/defaults, tags, runtime deps, test metadata, and arbitrary `meta`. |
+| Pack icon | `pack-icon.svg`, `pack-icon.png`, `pack-icon.jpg`, `pack-icon.jpeg`, or `pack-icon.ico` | Optional visual identity shown in the web client for pack-owned components. |
 | Permission sets | `permission_sets/*.yaml` | Pack-scoped named grants that can be assigned to roles/users or delegated to executions. |
 | Runtimes | `runtimes/*.yaml` | Runtime definitions, aliases, execution config, and optional version-specific configs. |
 | Triggers | `triggers/*.yaml` | Event type/config schemas and emitted payload schemas. |
@@ -69,6 +71,36 @@ The pack loader deploys these metadata files from an installed pack:
 | Sensors | `sensors/*.yaml` | Sensor metadata, runtime selection, config schema, and emitted trigger refs. |
 
 Pack-loaded rules are declarative and non-ad-hoc. API/UI-created rules remain ad-hoc and are preserved separately. Keys, identities, role assignments, and pack configuration values are environment data; document them in the pack README or install guide rather than committing secrets or environment-specific assignments to the pack.
+
+### Pack icon
+
+To configure a pack icon, place one supported icon file at the pack root next to `pack.yaml`:
+
+```text
+my_pack/
+  pack.yaml
+  pack-icon.svg
+```
+
+Supported file names are checked in this priority order:
+
+1. `pack-icon.svg`
+2. `pack-icon.png`
+3. `pack-icon.jpg`
+4. `pack-icon.jpeg`
+5. `pack-icon.ico`
+
+If more than one icon file exists, Attune serves the first match in that order. SVG is the preferred format because it scales cleanly at the small sizes used throughout the UI. Keep the icon self-contained; do not rely on remote images, external fonts, or scripts inside SVG files.
+
+The API serves the selected file from:
+
+```text
+GET /api/v1/packs/{pack_ref}/icon
+```
+
+The response uses the appropriate image content type and a short public cache (`max-age=300`). If no supported icon exists, the endpoint returns `404`.
+
+The web client uses this endpoint automatically through the shared `PackIcon` component. Pack icons appear beside pack-owned resources in lists and builders, including actions, triggers, sensors, rules, events, enforcements, executions, queues, workflow action palettes, and workflow task nodes. If the icon cannot be loaded or is missing, the UI falls back to a neutral gear glyph, so the icon is optional and does not affect pack registration or execution behavior.
 
 ### Action reference visibility
 

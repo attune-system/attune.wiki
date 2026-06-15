@@ -9,6 +9,7 @@ This page provides compact examples of Attune metadata YAML. Pack-installed meta
 ```text
 my_pack/
   pack.yaml
+  pack-icon.svg        # optional; svg/png/jpg/jpeg/ico supported
   permission_sets/
     executor.yaml
   runtimes/
@@ -30,6 +31,8 @@ my_pack/
 ```
 
 The pack loader imports components in dependency order: permission sets, runtimes, triggers, actions/workflow definitions, queues, rules, then sensors.
+
+Pack icons are configured as files at the pack root, not as fields in `pack.yaml`. Attune looks for `pack-icon.svg`, `pack-icon.png`, `pack-icon.jpg`, `pack-icon.jpeg`, then `pack-icon.ico` in that order and serves the first match from `GET /api/v1/packs/{ref}/icon`. The web client uses that URL automatically for pack-owned actions, triggers, sensors, rules, events, enforcements, executions, queues, and workflow builder nodes; missing or failed icons fall back to a gear glyph.
 
 ## Enabled flag semantics
 

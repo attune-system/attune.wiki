@@ -71,6 +71,7 @@ Agent workers download or mount the statically linked `attune-agent`, auto-detec
 | Configure secrets and paths | [Configuration](Configuration) |
 | Configure auth providers | [Authentication and Identity](Authentication-and-Identity) |
 | Grant access | [Permissions and RBAC](Permissions-and-RBAC) |
+| Configure execution policies | [Policy Administration](Policy-Administration) |
 | Install packs | [Pack Administration](Pack-Administration) |
 | Operate queues | [Queue Administration](Queue-Administration) |
 | Inspect artifacts | [Artifact Administration](Artifact-Administration) |

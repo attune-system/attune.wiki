@@ -12,6 +12,7 @@
 - [Authentication and Identity](Authentication-and-Identity)
 - [SSO Configuration](SSO-Configuration)
 - [Permissions and RBAC](Permissions-and-RBAC)
+- [Policy Administration](Policy-Administration)
 - [Pack Administration](Pack-Administration)
 - [Queue Administration](Queue-Administration)
 - [Artifact Administration](Artifact-Administration)

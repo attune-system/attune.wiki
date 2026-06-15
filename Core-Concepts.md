@@ -47,6 +47,12 @@ Execution statuses include requested, scheduling, scheduled, running, completed,
 
 `abandoned` means Attune no longer has a trustworthy result for a running execution, commonly because the assigned worker disappeared mid-operation. Abandoned executions are not restarted automatically.
 
+## Policies
+
+A **policy** controls execution throughput and limits. Policies can be global, pack-scoped, or action-scoped. Attune resolves one effective policy per execution: action policies override pack policies, pack policies override global policies, and higher priority wins within the same scope.
+
+Policies can configure concurrency limits, rate limits, and supported quota checks. Administrators can manage them in the web UI under **Policies**. See [Policy Administration](Policy-Administration).
+
 ## Workflows
 
 A **workflow** is an action linked to a workflow definition file. The action YAML owns user-facing metadata and the workflow YAML owns the graph:
@@ -110,6 +116,7 @@ The reserved execution permission ref `standard` grants only action/pack-scoped 
 ## Next
 
 - [Permissions and RBAC](Permissions-and-RBAC)
+- [Policy Administration](Policy-Administration)
 - [Pack Developer Guide](Pack-Developer-Guide)
 - [Writing Workflows](Writing-Workflows)
 - [Operational Visibility](Operational-Visibility)
