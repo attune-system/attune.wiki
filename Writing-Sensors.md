@@ -160,6 +160,14 @@ Sensors should use configured service credentials or pack-scoped keys. Do not ha
 
 Sensor-generated events use sensor-specific auth/event-emission paths rather than a user's interactive token.
 
+## Live rule updates (WebSocket, not AMQP)
+
+Managed sensor processes receive live rule lifecycle updates from `attune-notifier` over an authenticated WebSocket stream, not a direct AMQP/RabbitMQ connection.
+
+- Use `ATTUNE_NOTIFIER_WS_URL` (for example, `ws://localhost:8081/ws`).
+- Subscribe to the sensor's trigger refs and handle `rule.created`, `rule.enabled`, `rule.disabled`, and `rule.deleted` updates.
+- Reconnect with backoff on disconnect and treat duplicate lifecycle messages idempotently.
+
 ## Rules consume sensor events
 
 Rule action parameters can render from event data:
@@ -206,6 +214,7 @@ Sensor runtime assignment uses `runner_type`, defaulting to native when omitted.
 | --- | --- |
 | Sensor does not start | Sensor service logs, runtime availability, pack registration. |
 | Events are not created | Sensor credentials, trigger ref, trigger output schema, API/sensor token. |
+| Sensor runs but does not receive live rule updates | Verify `ATTUNE_NOTIFIER_WS_URL`, notifier reachability, and WebSocket auth token validity. |
 | Rules do not fire | Rule enabled state, trigger ref, rule criteria, executor logs. |
 | Action gets missing parameters | Rule `action_params` templates and event payload fields. |
 | Sensor keeps restarting | Sensor detail stderr tail, sensor placement, active rules, and `core.alert` events. |

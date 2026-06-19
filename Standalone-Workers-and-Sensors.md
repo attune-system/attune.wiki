@@ -177,6 +177,8 @@ curl -H "X-Agent-Token: $BOOTSTRAP_TOKEN" \
 chmod +x /opt/attune/agent/attune-sensor-agent
 ```
 
+Managed sensor processes receive live rule lifecycle updates over the notifier WebSocket endpoint (`ATTUNE_NOTIFIER_WS_URL`), not through a direct AMQP subscription in sensor code. Keep RabbitMQ connectivity for Attune service-to-service coordination, but implement sensor lifecycle listeners against WebSocket updates (`rule.created`, `rule.enabled`, `rule.disabled`, `rule.deleted`).
+
 ## Worker labels and placement
 
 Standalone workers can be labeled for targeted execution routing:
@@ -436,9 +438,10 @@ Standalone workers and sensors need network access to:
 | --- | --- | --- | --- |
 | PostgreSQL | 5432 | TCP | Database queries (direct) |
 | RabbitMQ | 5672 | TCP | Message queue (AMQP) |
+| Attune Notifier | 8081 | WebSocket | Managed sensor rule lifecycle updates |
 | Attune API | 8080 | HTTP | Pack downloads, artifact/log uploads, internal file endpoints |
 
-If the worker is on an untrusted network, use TLS for all three connections and restrict
+If the worker is on an untrusted network, use TLS for all required service connections and restrict
 the PostgreSQL connection to read-heavy queries via a connection pooler like PgBouncer.
 
 ## Troubleshooting
@@ -450,6 +453,7 @@ the PostgreSQL connection to read-heavy queries via a connection pooler like PgB
 | Execution fails with "command not found" | Pack files not yet downloaded | Check worker logs for pack sync errors; increase startup wait time |
 | Artifact download returns 404 | Execution is still running, or finalization/upload failed | Check worker logs for artifact finalization or transport errors; verify API URL is reachable from the worker |
 | Sensor logs not visible in UI | Sensor using volume transport but no shared volume | Set `artifacts.transport: api` or ensure sentinel detection picks the right mode |
+| Sensor starts but does not react to rule enable/disable changes | Notifier WebSocket not reachable or `ATTUNE_NOTIFIER_WS_URL`/token misconfigured | Check notifier URL, port `8081`, and sensor WebSocket authentication |
 | "connection refused" on pack download | `ATTUNE_API_URL` not set or incorrect | Set `ATTUNE_API_URL` to the API's reachable address from the worker's network |
 
 ## See also

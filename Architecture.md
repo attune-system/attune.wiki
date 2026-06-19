@@ -232,6 +232,8 @@ Manual executions and workflow tasks can override placement fields. Omitted over
 
 Sensor workers run long-lived pack sensor processes. Each process is tracked in `sensor_process` with status, pid, consecutive failures, exit code/signal, timestamps, next restart time, stderr excerpt, and alert bookkeeping.
 
+Managed sensor processes receive rule activate/deactivate lifecycle deltas over authenticated notifier WebSockets rather than direct AMQP subscriptions.
+
 Unexpected exits while enabled rules still reference the sensor are restarted with capped exponential backoff. Repeated failures emit `core.alert` events for routing through normal rules.
 
 Sensor placement uses the same selector/toleration/affinity vocabulary as action placement, but matches sensor-worker labels and taints configured under `sensor.labels` and `sensor.taints`.
