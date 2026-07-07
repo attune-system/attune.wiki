@@ -265,9 +265,14 @@ Rules use the `rules` RBAC resource in the permission model:
 | `rules:update` | Update rule fields such as conditions, parameters, and enabled state. |
 | `rules:delete` | Delete rules. |
 
-The default `core.viewer` and `core.executor` permission sets include `rules:read`. `core.editor` includes `rules:read`, `rules:create`, and `rules:update`. `core.admin` includes full rule access.
+Rules are private-scoped metadata in row-level visibility:
 
-Current API write paths for create, update, and delete check the corresponding rule grants for access-token callers. Read endpoints require authentication and return rule metadata. Prefer `PUT /api/v1/rules/{ref}` with `"enabled": true/false` when changing enabled state as part of an RBAC-checked update flow.
+- Authenticated callers may hit rule read endpoints, but rows are returned only when rule scope matches.
+- Non-global read requires explicit rule scope (`pack`-scoped read or specific-rule read).
+- A caller with no matching rule scope gets empty list/search results and not-found behavior on direct lookup.
+- Rule visibility also gates related operational data: rule-derived events and enforcements are visible only when the originating rule is visible (unless the caller has global read on that resource).
+
+Create/update/delete paths still require the corresponding `rules:*` action grants.
 
 ## Operational guidance
 

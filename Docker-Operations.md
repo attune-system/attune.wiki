@@ -37,6 +37,96 @@ Use the override when you want additional workers for arbitrary runtime images w
 
 The `init-pack-binaries` service builds and copies static pack binaries into the `packs_data` volume before `init-packs` registers packs. It preserves generated ELF binaries when copying host pack files.
 
+## Export logs to external systems
+
+Attune’s forwarding contract is:
+
+- **Forwarded service logs:** container `stdout`/`stderr` from Attune services.
+- **Private runtime logs:** execution and sensor raw stdout/stderr stay in Attune artifacts (`classification=runtime_log`).
+
+Use external agents/listeners to collect container logs, not `/opt/attune/logs` volumes.
+
+Compose also publishes machine-readable forwarding-intent labels on services:
+
+- `com.attune.log.contract=container-stdout-stderr`
+- `com.attune.log.transport=docker`
+- `com.attune.log.volume_hint=non-forwarding`
+- `com.attune.service=<service-name>`
+
+### Example: Datadog Agent (Docker host)
+
+Run Datadog Agent on the same host and collect all container logs:
+
+```yaml
+services:
+  datadog-agent:
+    image: gcr.io/datadoghq/agent:7
+    environment:
+      DD_API_KEY: ${DD_API_KEY}
+      DD_SITE: ${DD_SITE:-datadoghq.com}
+      DD_LOGS_ENABLED: "true"
+      DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL: "true"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /opt/datadog-agent/run:/opt/datadog-agent/run:rw
+```
+
+Attune Compose services already expose stable labels (`com.attune.service`, Datadog tags) that Datadog can use for service/env/version tagging.
+
+### Example: Splunk Universal Forwarder (host listener)
+
+If Attune uses Docker `json-file` logs, monitor Docker container logs from the host:
+
+```ini
+# inputs.conf
+[monitor:///var/lib/docker/containers/*/*-json.log]
+disabled = 0
+index = attune
+sourcetype = docker_json
+crcSalt = <SOURCE>
+```
+
+Then extract JSON fields at search time (or with indexed extractions) and map labels like `com.attune.service` into searchable fields.
+
+Important: raw Docker `json-file` tailing includes the log line/stream/time envelope but does **not** include container labels by default. To map `com.attune.*` labels, enrich events with Docker metadata (for example via Docker API/socket-aware collection path), or configure your log pipeline to inject those labels.
+
+### Example: OpenTelemetry Collector listener
+
+Use `filelog` receiver to tail Docker container JSON logs and forward to your backend:
+
+```yaml
+receivers:
+  filelog:
+    include:
+      - /var/lib/docker/containers/*/*-json.log
+processors:
+  batch: {}
+exporters:
+  otlp:
+    endpoint: otel-gateway:4317
+    tls:
+      insecure: true
+service:
+  pipelines:
+    logs:
+      receivers: [filelog]
+      processors: [batch]
+      exporters: [otlp]
+```
+
+Important: this basic `filelog` path collects log body/stream/time but not container labels. Add Docker metadata enrichment if you need searchable fields from `com.attune.service` and `com.attune.log.*`.
+
+### Quick validation
+
+```bash
+docker inspect attune-api-1 --format '{{json .Config.Labels}}'
+docker inspect attune-api-1 --format '{{json .HostConfig.LogConfig}}'
+docker logs --tail=5 attune-api-1
+```
+
+Check for `com.attune.log.contract`, `com.attune.log.transport`, `com.attune.log.volume_hint`, and `com.attune.service` in labels. You should also see JSON service-log events in `docker logs`.
+
 ## Common commands
 
 ```bash
@@ -77,3 +167,4 @@ docker compose down
 - [Admin Quick Start](Admin-Quick-Start)
 - [Runtime Environments](Runtime-Environments)
 - [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting)
+- [Operational Visibility](Operational-Visibility)

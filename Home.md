@@ -88,7 +88,7 @@ Attune uses PostgreSQL/TimescaleDB for durable runtime state and time-series his
 
 - Install a local system with [Admin Quick Start](Admin-Quick-Start), [Docker Operations](Docker-Operations), or [Linux Package Installation](Linux-Package-Installation).
 - Learn the building blocks in [What is Attune?](What-is-Attune), [Core Concepts](Core-Concepts), and [Architecture](Architecture).
-- Create automation content with [Pack Developer Guide](Pack-Developer-Guide), [Writing Actions](Writing-Actions), [Writing Sensors](Writing-Sensors), [Writing and Managing Rules](Writing-and-Managing-Rules), and [Writing Workflows](Writing-Workflows).
+- Create automation content with [Pack Developer Guide](Pack-Developer-Guide), [Writing Actions](Writing-Actions), [Writing Dashboards](Writing-Dashboards), [Writing Sensors](Writing-Sensors), [Writing and Managing Rules](Writing-and-Managing-Rules), and [Writing Workflows](Writing-Workflows).
 - Operate the platform with [Operational Visibility](Operational-Visibility), [Policy Administration](Policy-Administration), [Supervisor Operations](Supervisor-Operations), [Queue Administration](Queue-Administration), and [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting).
 - Integrate external tools through the [CLI Reference](CLI-Reference), [API Reference](API-Reference), and [YAML Reference](YAML-Reference).
 

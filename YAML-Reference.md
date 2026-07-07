@@ -21,6 +21,8 @@ my_pack/
     fetch.py
     workflows/
       deploy.workflow.yaml
+  dashboards/
+    operations.yaml
   queues/
     items.yaml
   rules/
@@ -30,7 +32,7 @@ my_pack/
     poller.py
 ```
 
-The pack loader imports components in dependency order: permission sets, runtimes, triggers, actions/workflow definitions, queues, rules, then sensors.
+The pack loader imports components in dependency order: permission sets, runtimes, triggers, actions/workflow definitions, dashboards, queues, rules, then sensors.
 
 Pack icons are configured as files at the pack root, not as fields in `pack.yaml`. Attune looks for `pack-icon.svg`, `pack-icon.png`, `pack-icon.jpg`, `pack-icon.jpeg`, then `pack-icon.ico` in that order and serves the first match from `GET /api/v1/packs/{ref}/icon`. The web client uses that URL automatically for pack-owned actions, triggers, sensors, rules, events, enforcements, executions, queues, and workflow builder nodes; missing or failed icons fall back to a gear glyph.
 
@@ -145,6 +147,8 @@ grants:
 Supported grant resources include `packs`, `actions`, `queues`, `queue_items`, `rules`, `triggers`, `executions`, `events`, `enforcements`, `inquiries`, `keys`, `artifacts`, `runtimes`, `workers`, `identities`, `permissions`, and `audit_log`.
 
 ## Runtime
+
+For a field-by-field runtime authoring reference, see [Runtime Authoring Guide](Runtime-Authoring-Guide). For runtime lifecycle and worker behavior, see [Runtime Environments](Runtime-Environments).
 
 Native runtime:
 
@@ -459,6 +463,60 @@ Rule `trigger_ref` values are validated against the target trigger's `reference_
 
 Queue visibility uses the same `public`/`private`/`restricted` model. Cross-pack queue producers can target public queues or restricted queues whose `reference_allowed_pack_refs` includes the producer pack; private queues are same-pack only. Queue definition permissions use `queues:*`, while item operations use `queue_items:*`.
 
+## Dashboard
+
+Pack-managed dashboard at `dashboards/operations.yaml`:
+
+```yaml
+version: 1
+kind: dashboard
+ref: operations
+label: Operations
+description: Operational overview for this pack.
+scope_type: pack
+scope_ref: my_pack
+visibility: public
+enabled: true
+is_default_home: false
+spec_version: 1
+defaults:
+  timezone: UTC
+  refresh_seconds: 15
+  time_window: 24h
+layout:
+  columns: 12
+  row_height: 44
+  gap: 12
+  breakpoints:
+    lg:
+      min_width: 1280
+      columns: 12
+    sm:
+      min_width: 0
+      columns: 4
+filters:
+  - id: pack_ref
+    type: pack_ref
+    label: Pack
+    default: my_pack
+data_sources:
+  execution_status:
+    type: execution_status_breakdown
+    params:
+      pack_ref: "{{ filters.pack_ref }}"
+cards:
+  - id: execution_status
+    title: Execution Status
+    source: execution_status
+    visualization:
+      type: table
+    position:
+      lg: { x: 0, y: 0, w: 6, h: 6 }
+      sm: { x: 0, y: 0, w: 4, h: 6 }
+```
+
+Dashboard source params can reference declared filters with `{{ filters.<id> }}` templates.
+
 ## Queue
 
 Single-item queue:
@@ -663,6 +721,7 @@ parameters:
 
 - [Pack Developer Guide](Pack-Developer-Guide)
 - [Writing Actions](Writing-Actions)
+- [Writing Dashboards](Writing-Dashboards)
 - [Writing Sensors](Writing-Sensors)
 - [Writing and Managing Rules](Writing-and-Managing-Rules)
 - [Writing Workflows](Writing-Workflows)

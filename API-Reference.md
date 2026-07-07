@@ -49,6 +49,7 @@ Errors include an error message/code and appropriate HTTP status.
 | Pack indices | Configure and browse registry/index sources. |
 | Actions | List, show, create/update/delete, search, queue stats. |
 | Executions | Request action execution, lifecycle, search, cancel, parent filtering, logs, history. |
+| Dashboards | List/show/create/update/delete/clone dashboards, preview draft specs, source catalog, and runtime data queries. |
 | Workflows | Upload/save workflow files, list/show/delete workflow actions. |
 | Rules | Link triggers to actions/workflows. |
 | Triggers, sensors, and webhooks | Define event types, sensor components, and webhook receivers. |
@@ -85,6 +86,7 @@ Do not hand-edit generated clients. Update API DTOs/routes and regenerate.
 - Use repository-layer access for database operations.
 - Apply authorization checks before returning private packs, keys, artifacts, queues, private/restricted action references, or audit data.
 - Execution tokens authorize only through their embedded permission refs, not the triggering user's full role set.
+- For operational datasets, list/search/get calls are row-filtered in-database. Endpoint access and row visibility are evaluated separately.
 
 Action list, search, and detail endpoints hide private or restricted actions from callers that cannot manage the action's owning pack unless the request supplies an allowed `referencing_pack_ref` context. Rule, workflow, and work-queue create/update endpoints validate `action_ref`, task `action`, and `dispatch_action` against the target action's reference policy before saving.
 
@@ -92,7 +94,7 @@ Trigger list and detail endpoints use the same `referencing_pack_ref` context fo
 
 ## Pagination and filtering
 
-List endpoints should filter in SQL where possible, then post-filter any security-sensitive rows that require per-row authorization decisions.
+List/search endpoints should apply visibility filtering in database queries (not fetch-then-filter in memory for final results). Pagination totals/counts should be computed from the same visibility-filtered dataset returned to the caller.
 
 ## Operational visibility endpoints
 
@@ -114,7 +116,15 @@ GET /api/v1/enforcements/{id}?include_secret_values=true
 GET /api/v1/executions/{id}?include_secret_values=true
 ```
 
-The base read requires `events:read`, `enforcements:read`, or `executions:read`. Secret reveal additionally requires the matching `*:decrypt` action. If decrypt is missing, the caller can still read the redacted record without the query parameter.
+Read visibility is row-level and authoritative-path aware:
+
+- Rules are private-scoped metadata; non-global callers need explicit rule scope to see rule rows.
+- Enforcements inherit visibility from their originating rule for non-global reads.
+- Events use rule-derived visibility when a rule association exists; trigger-derived visibility applies only when no rule association exists.
+- Artifacts use execution-derived visibility when execution linkage exists; owner-path visibility is considered only when no execution linkage exists.
+- Execution rows are filtered by execution ownership/ancestry, parent inheritance, and execution-scoped grants.
+
+Secret reveal additionally requires the matching `*:decrypt` action. If decrypt is missing, callers can still read redacted records.
 
 Worker cordon endpoints:
 
@@ -166,7 +176,7 @@ notification_type:<type>
 
 Server messages are tagged with `type`, such as `welcome`, `notification`, or `error`.
 
-Notifier messages are metadata-only. Subscribing to `entity_type:event`, `entity:event:<id>`, `entity_type:enforcement`, `entity:enforcement:<id>`, `entity_type:execution`, or `entity:execution:<id>` requires the corresponding operational read permission. WebSocket subscriptions do not reveal secret payload/config/result values.
+Notifier messages are metadata-only and use the same row-level visibility rules as REST reads. A subscription filter may be accepted, but each notification is still authorization-filtered before delivery. WebSocket delivery does not provide a secret-decrypt path.
 
 ## Related
 

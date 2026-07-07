@@ -26,6 +26,8 @@ Runtime environments are created outside pack directories under the configured r
 /opt/attune/runtime_envs/<pack_ref>/<runtime_name>-<version>
 ```
 
+For runtime YAML authoring details, see [Runtime Authoring Guide](Runtime-Authoring-Guide). For operational runtime behavior, see [Runtime Environments](Runtime-Environments).
+
 ## Actions
 
 An **action** is a single executable unit. It has metadata YAML and an implementation file. Actions receive flat JSON parameters through stdin by default and return text, JSON, YAML, or JSONL output.

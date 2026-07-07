@@ -28,6 +28,8 @@ my_pack/
     item_detected.yaml
   runtimes/
     python.yaml
+  dashboards/
+    operations.yaml
   queues/
     item_queue.yaml
   tests/
@@ -48,7 +50,7 @@ Dependency manifests are pack-level, not per-action. Runtime environments are cr
 Attune loads pack components in dependency order:
 
 ```text
-permission sets -> runtimes -> triggers -> actions and workflow definitions -> work queues -> rules -> sensors
+permission sets -> runtimes -> triggers -> actions and workflow definitions -> dashboards -> work queues -> rules -> sensors
 ```
 
 This allows actions to reference runtimes, queues to reference actions, rules to reference triggers/actions, and sensors to emit known trigger refs.
@@ -66,6 +68,7 @@ The pack loader deploys these metadata files from an installed pack:
 | Triggers | `triggers/*.yaml` | Event type/config schemas and emitted payload schemas. |
 | Actions | `actions/*.yaml` | Action metadata, parameters, output schema, runtime selection, token refs, and worker placement. |
 | Workflow graphs | `actions/workflows/*.workflow.yaml` | Graph-only workflow definitions referenced by action YAML through `workflow_file`. |
+| Dashboards | `dashboards/*.yaml` | Pack-managed dashboard metadata/spec (`filters`, `data_sources`, `cards`, and breakpoint layout). |
 | Work queues | `queues/*.yaml` | Pack-owned queue definitions, item schema, dispatch action, parameter templates, and dispatch tuning. |
 | Rules | `rules/*.yaml` | Pack-owned trigger-to-action mappings, conditions, trigger parameters, and action parameter templates. |
 | Sensors | `sensors/*.yaml` | Sensor metadata, runtime selection, config schema, and emitted trigger refs. |
@@ -287,6 +290,12 @@ The action YAML owns action metadata. The workflow YAML owns only the graph: `ve
 
 See [Writing Workflows](Writing-Workflows).
 
+## Dashboards
+
+Packs can ship dashboards in `dashboards/*.yaml`. These definitions are loaded as pack-managed dashboard metadata and can be rendered on the runtime dashboard page.
+
+See [Writing Dashboards](Writing-Dashboards).
+
 ## Queues
 
 Pack-owned queues live under `queues/*.yaml`. They can validate item payloads, shape action params, set concurrency/batch behavior, and define retry policy.
@@ -306,4 +315,5 @@ Pack-owned queues live under `queues/*.yaml`. They can validate item payloads, s
 
 - [Pack Administration](Pack-Administration)
 - [Writing Actions](Writing-Actions)
+- [Runtime Authoring Guide](Runtime-Authoring-Guide)
 - [Runtime Environments](Runtime-Environments)

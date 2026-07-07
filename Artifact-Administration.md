@@ -29,13 +29,24 @@ For file-backed versions, the allocation API creates the metadata row and return
 
 ## Visibility
 
-Artifacts have `public` or `private` visibility.
+Artifacts have `public` or `private` visibility, but read decisions are path-aware:
 
 - Progress artifacts default to `public` when visibility is omitted.
 - Other artifact types default to `private`.
 - Callers can override visibility explicitly.
 
-Private artifacts are restricted by owner/scope or constrained grants. Public artifacts still require matching artifact permissions.
+Read evaluation order:
+
+1. Unscoped/global artifact read grants immediate access.
+2. If artifact versions have execution linkage, execution-derived visibility is authoritative.
+3. If no execution linkage exists, owner-path visibility (`identity`, `pack`, `action`, `sensor`) is evaluated.
+
+Important implications:
+
+- When execution linkage exists, owner-path visibility does not broaden access.
+- Child-execution linkage inherits parent execution visibility semantics.
+- Version reads/downloads/streams are evaluated per version linkage; callers can read only versions whose linkage is readable.
+- Latest-version endpoints for non-global callers return the latest readable version (or deny when none is readable).
 
 ## Retention
 

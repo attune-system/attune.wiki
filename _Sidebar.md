@@ -22,12 +22,14 @@
 
 - [Pack Developer Guide](Pack-Developer-Guide)
 - [Writing Actions](Writing-Actions)
+- [Writing Dashboards](Writing-Dashboards)
 - [Writing Sensors](Writing-Sensors)
 - [Writing and Managing Rules](Writing-and-Managing-Rules)
 - [Writing Workflows](Writing-Workflows)
 - [Using Pack Actions in Workflows](Using-Pack-Actions-in-Workflows)
 - [Pack Testing and Release](Pack-Testing-and-Release)
 - [Runtime Environments](Runtime-Environments)
+- [Runtime Authoring Guide](Runtime-Authoring-Guide)
 
 ## Operations
 

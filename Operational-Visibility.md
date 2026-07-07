@@ -60,6 +60,17 @@ Alert payloads include:
 
 Current emitters include unexpected non-cordoned worker loss, execution abandonment caused by worker loss, and repeated managed sensor-process failures while enabled rules depend on the sensor.
 
+## Row-level visibility in the event pipeline
+
+Operational endpoints are authenticated and then row-filtered:
+
+- Rules are private-scoped metadata and require explicit rule scope for non-global reads.
+- Enforcements derive visibility from their originating rule for all non-global paths.
+- Events derive visibility from the associated rule when present; trigger-derived visibility is used only when no rule association exists.
+- Artifacts with execution linkage derive visibility from linked execution readability; owner-path checks are used only when no execution linkage exists.
+
+This keeps list/search/get behavior consistent and prevents trigger/action visibility from broadening rule-derived operational rows.
+
 ## Secret-safe event, enforcement, and execution metadata
 
 Operational records are readable for troubleshooting and audit without automatically exposing secrets.
@@ -86,7 +97,7 @@ Use `include_secret_values=true` to request restored values. The caller must hav
 
 Enforcement decrypt reveals enforcement config secrets. It does not reveal the copied event payload secrets; use event decrypt on the source event when event payload disclosure is required.
 
-Notifier/WebSocket notifications remain metadata-only. Subscriptions to event, enforcement, and execution filters require the corresponding read permission, but notifier does not provide a secret-decrypt path.
+Notifier/WebSocket notifications remain metadata-only. The notifier evaluates the same row-level visibility rules used by API reads before forwarding each message, and does not provide a secret-decrypt path.
 
 ## Runtime retention audit events
 
@@ -163,5 +174,6 @@ Sensor workers advertise labels and taints through `sensor.labels` and `sensor.t
 - [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting)
 - [Supervisor Operations](Supervisor-Operations)
 - [Standalone Workers and Sensors](Standalone-Workers-and-Sensors)
+- [Writing Dashboards](Writing-Dashboards)
 - [Writing Sensors](Writing-Sensors)
 - [YAML Reference](YAML-Reference)

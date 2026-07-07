@@ -21,6 +21,19 @@ audit_log:read
 
 Permissions can be constrained by fields such as owner, pack ref, component ref, IDs, or visibility. For sensitive resources, broad unconstrained grants are intentionally not enough to access another owner's private data.
 
+## Row-level read visibility
+
+Attune read/list/search endpoints are authenticated, then row-filtered. Calling an endpoint and seeing data are separate concerns.
+
+- **Actions, triggers, dashboards**: evaluated as `global read -> scope check -> visibility model (public/private/restricted)`.
+- **Rules**: treated as private-scoped metadata. Non-global callers need explicit rule scope (`pack` or specific `rule`).
+- **Events**: if linked to a rule, visibility is derived from that rule (authoritative). Trigger visibility is used only when no rule association exists.
+- **Enforcements**: visibility is derived from the originating rule for all non-global reads; there is no trigger/event fallback.
+- **Artifacts**: if execution linkage exists, execution visibility is authoritative. Owner-path visibility applies only when no execution linkage exists.
+- **Executions**: rows are filtered by execution ownership/ancestry, parent inheritance, and execution-scoped grants.
+
+The notifier WebSocket stream applies the same row-level checks before forwarding notifications.
+
 ## Packs
 
 Pack permissions include:
@@ -41,17 +54,24 @@ Keys are scoped by owner type and owner ref. Identity-owned keys are visible/dec
 
 Operational read permissions are intentionally separate from secret disclosure. A user with read access can inspect IDs, refs, status, timestamps, and non-secret JSON values on events, enforcements, and executions. Secret-designated fields remain redacted unless the caller also has the matching decrypt action.
 
-| Resource | Read action | Decrypt action |
+| Resource | Scope-expanding read grant | Decrypt action |
 | --- | --- | --- |
 | Events | `events:read` | `events:decrypt` |
 | Enforcements | `enforcements:read` | `enforcements:decrypt` |
 | Executions | `executions:read` | `executions:decrypt` |
 
-Grant decrypt narrowly. For example, a support/auditor role can receive `events:read`, `enforcements:read`, and `executions:read` to verify non-secret mappings without receiving any decrypt actions. Reserve decrypt grants for operators who are allowed to inspect the underlying secret material.
+Grant decrypt narrowly. Read grants broaden row-level visibility; decrypt grants control whether `include_secret_values=true` may reveal protected values.
 
 ## Artifacts
 
-Public artifacts are readable by authenticated identities with a matching artifact permission. Private artifacts require one of:
+Artifact reads are row-level and path-aware:
+
+- Global artifact read always grants access.
+- If execution linkage exists, execution visibility is authoritative.
+- If no execution linkage exists, owner-path visibility applies.
+- Public artifacts without execution linkage are visible to authenticated callers.
+
+Private artifacts require one of:
 
 - Ownership for identity-scoped artifacts.
 - `packs:read` or `packs:configure` on the derived pack for pack/action/sensor-scoped artifacts.

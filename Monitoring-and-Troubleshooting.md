@@ -118,6 +118,18 @@ attune execution show <id>
 attune artifact list --execution <id>
 ```
 
+## External log collector checks
+
+When troubleshooting Datadog/Splunk/collector ingestion:
+
+1. Confirm your collector tails Docker container logs (`stdout`/`stderr`), not Attune log volumes.
+2. Confirm container labels are present (`com.attune.service`, `com.attune.log.contract=container-stdout-stderr`, `com.attune.log.transport=docker`, `com.attune.log.volume_hint=non-forwarding`, service/env/version tags).
+3. Confirm JSON body parsing is enabled in the collector pipeline.
+4. If using raw Docker `json-file` tailing, confirm your pipeline adds Docker metadata; labels are not embedded in log lines by default.
+5. Confirm runtime stdout/stderr expectations: raw execution/sensor logs are in private `runtime_log` artifacts, not mirrored into service logs.
+
+For setup examples, see [Docker Operations](Docker-Operations#export-logs-to-external-systems).
+
 ## Related
 
 - [Troubleshooting Index](Troubleshooting-Index)

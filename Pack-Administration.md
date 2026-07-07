@@ -52,6 +52,7 @@ install/upload/register
   -> load runtimes
   -> load triggers
   -> load actions and workflow definitions
+  -> load dashboards
   -> load work queues
   -> load sensors
   -> publish pack.registered for workers when runtime setup is needed

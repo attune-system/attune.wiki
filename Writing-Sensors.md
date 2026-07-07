@@ -223,6 +223,9 @@ Sensor runtime assignment uses `runner_type`, defaulting to native when omitted.
 
 - [Writing and Managing Rules](Writing-and-Managing-Rules)
 - [Writing Actions](Writing-Actions)
+- [Runtime Authoring Guide](Runtime-Authoring-Guide)
+- [Runtime Environments](Runtime-Environments)
+- [Writing Dashboards](Writing-Dashboards)
 - [Pack Developer Guide](Pack-Developer-Guide)
 - [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting)
 - [Operational Visibility](Operational-Visibility)

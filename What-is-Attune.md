@@ -41,7 +41,7 @@ Workflow execution requested
 ## Who uses Attune?
 
 - **Site admins** configure the system, identity providers, RBAC, packs, indices, queues, and secrets.
-- **Pack developers** build reusable packs containing actions, sensors, triggers, rules, workflows, runtimes, and queue definitions.
+- **Pack developers** build reusable packs containing actions, sensors, triggers, rules, workflows, dashboards, runtimes, and queue definitions.
 - **SREs/operators** deploy and operate Attune services, databases, queues, workers, agent workers, backups, and monitoring.
 - **Automation users** run actions/workflows, respond to inquiries, inspect artifacts, and track execution history.
 - **AI agents** can use execution-scoped tokens and the Attune MCP server to interact with a curated API surface inside tightly scoped permissions.
@@ -58,6 +58,7 @@ Workflow execution requested
 | Rule | Maps trigger events to an action or workflow. |
 | Execution | A single action or workflow run. |
 | Workflow | A graph of action tasks and transitions. |
+| Dashboard | A spec-driven operational view composed from data sources and card visualizations. |
 | Inquiry | A human approval/input step. |
 | Key | Scoped secret/config value. |
 | Artifact | Output, files, progress, logs, or URLs produced by executions. |
