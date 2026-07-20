@@ -28,7 +28,7 @@ attune-mcp --help
 ### macOS (Homebrew)
 
 ```bash
-brew install --cask attune-system/attune-client-homebrew-tap/attune
+brew install --cask attune-system/attune-client-tap/attune
 attune --help
 attune-mcp --help
 ```

@@ -23,7 +23,7 @@ Open a new terminal if PowerShell cannot find either command immediately after i
 Install the Attune cask from the Attune Homebrew tap:
 
 ```bash
-brew install --cask attune-system/attune-client-homebrew-tap/attune
+brew install --cask attune-system/attune-client-tap/attune
 attune --help
 attune-mcp --help
 ```
