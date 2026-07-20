@@ -33,7 +33,7 @@ Homebrew selects the appropriate released binary for Apple Silicon or Intel Macs
 If macOS prevents either binary from running because it is quarantined, remove the quarantine attribute from the installed cask after confirming that it came from the Attune tap:
 
 ```bash
-xattr -dr com.apple.quarantine "$(brew --caskroom)/attune"
+xattr -d com.apple.quarantine "$(brew --caskroom)/attune/**/*"
 ```
 
 For GUI-launched MCP clients, use the installed binary's absolute path:
