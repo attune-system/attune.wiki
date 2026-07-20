@@ -33,12 +33,6 @@ attune --help
 attune-mcp --help
 ```
 
-If macOS prevents the installed binaries from running because they are quarantined, remove the quarantine attribute from the cask after confirming that it came from the Attune tap:
-
-```bash
-xattr -dr com.apple.quarantine "$(brew --caskroom)/attune"
-```
-
 For source builds or development, build or install the CLI binaries instead:
 
 ```bash
