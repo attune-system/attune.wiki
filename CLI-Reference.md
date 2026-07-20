@@ -2,6 +2,46 @@
 
 The `attune` CLI is the primary command-line interface for users, admins, CI/CD, and operators. The same crate also provides the `attune-mcp` server.
 
+## Install a released binary
+
+The Windows and macOS packages install both `attune` and `attune-mcp`.
+
+### Windows (Chocolatey)
+
+`attune-cli` is currently unlisted in the Chocolatey community feed. In an elevated PowerShell session, install the available release by specifying its version:
+
+```powershell
+choco install attune-cli --version=0.1.3 -y
+attune --help
+attune-mcp --help
+```
+
+Open a new terminal if PowerShell cannot find either command immediately after installation.
+
+### macOS (Homebrew)
+
+Install the Attune cask from the Attune Homebrew tap:
+
+```bash
+brew install --cask attune-system/attune-client-homebrew-tap/attune
+attune --help
+attune-mcp --help
+```
+
+Homebrew selects the appropriate released binary for Apple Silicon or Intel Macs.
+
+If macOS prevents either binary from running because it is quarantined, remove the quarantine attribute from the installed cask after confirming that it came from the Attune tap:
+
+```bash
+xattr -dr com.apple.quarantine "$(brew --caskroom)/attune"
+```
+
+For GUI-launched MCP clients, use the installed binary's absolute path:
+
+```bash
+command -v attune-mcp
+```
+
 ## Install from source
 
 ```bash

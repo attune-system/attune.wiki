@@ -13,7 +13,33 @@ docker compose up -d
 curl http://localhost:8080/health
 ```
 
-Build or install the CLI binaries:
+Install the `attune` CLI package, which includes the `attune-mcp` server.
+
+### Windows (Chocolatey)
+
+`attune-cli` is currently unlisted in the Chocolatey community feed. Run this from an elevated PowerShell session to install the available release explicitly:
+
+```powershell
+choco install attune-cli --version=0.1.3 -y
+attune --help
+attune-mcp --help
+```
+
+### macOS (Homebrew)
+
+```bash
+brew install --cask attune-system/attune-client-homebrew-tap/attune
+attune --help
+attune-mcp --help
+```
+
+If macOS prevents the installed binaries from running because they are quarantined, remove the quarantine attribute from the cask after confirming that it came from the Attune tap:
+
+```bash
+xattr -dr com.apple.quarantine "$(brew --caskroom)/attune"
+```
+
+For source builds or development, build or install the CLI binaries instead:
 
 ```bash
 cargo build -p attune-cli
