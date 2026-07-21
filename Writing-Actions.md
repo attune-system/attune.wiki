@@ -16,7 +16,7 @@ enabled: true
 runner_type: shell
 entry_point: echo.sh
 parameter_delivery: stdin
-parameter_format: json
+parameter_format: dotenv
 output_format: json
 parameters:
   message:
@@ -35,9 +35,37 @@ This is the minimum deployable shape for a normal action: `ref`, `label`, `runne
 #!/usr/bin/env bash
 set -euo pipefail
 
-params="$(cat)"
-message="$(printf '%s' "$params" | jq -r '.message')"
-printf '{"echoed":%s}\n' "$(printf '%s' "$message" | jq -R .)"
+message_set=false
+while IFS= read -r line || [[ -n "$line" ]]; do
+  case "$line" in
+    message=*)
+      message="${line#message=}"
+      case "$message" in
+        \'*\')
+          message="${message#\'}"
+          message="${message%\'}"
+          escaped_single_quote="'\\''"
+          single_quote="'"
+          message="${message//"$escaped_single_quote"/$single_quote}"
+          ;;
+      esac
+      message_set=true
+      ;;
+  esac
+done
+
+if [[ "$message_set" != true ]]; then
+  echo "missing required parameter: message" >&2
+  exit 1
+fi
+
+# Escape the value for the JSON result with Bash parameter expansion.
+message="${message//\\/\\\\}"
+message="${message//\"/\\\"}"
+message="${message//$'\n'/\\n}"
+message="${message//$'\r'/\\r}"
+message="${message//$'\t'/\\t}"
+printf '{"echoed":"%s"}\n' "$message"
 ```
 
 ## Parameter contract
@@ -106,10 +134,10 @@ Preferred:
 
 ```yaml
 parameter_delivery: stdin
-parameter_format: json
+parameter_format: dotenv
 ```
 
-Stdin avoids exposing values through process listings. File delivery is available for tools that require a file path via `ATTUNE_PARAMETER_FILE`. There is no environment-variable parameter delivery mode; do not put secrets in custom environment variables.
+DOTENV writes shell-friendly `key='value'` entries to stdin, so shell actions can parse parameters without non-standard utilities. Stdin avoids exposing values through process listings. File delivery is available for tools that require a file path via `ATTUNE_PARAMETER_FILE`. There is no environment-variable parameter delivery mode; do not put secrets in custom environment variables.
 
 ## Output formats
 
@@ -123,6 +151,49 @@ Set `output_format` to control result parsing:
 | `jsonl` | Parses line-delimited JSON. |
 
 Use JSON for workflow tasks so downstream transitions and templates can access fields through `result().field`.
+
+## Queue item result contract
+
+An action dispatched by a work queue must use `output_format: json` and return its item outcomes in the normal JSON result's `queue_ack` field. `queue_ack` is not a separate response channel; keep stdout limited to this one JSON result and send diagnostics to stderr.
+
+```json
+{
+  "success": true,
+  "processed": 2,
+  "queue_ack": {
+    "version": 1,
+    "items": [
+      {
+        "id": 1001,
+        "status": "completed",
+        "summary": { "message": "order accepted" }
+      },
+      {
+        "id": 1002,
+        "status": "retry",
+        "error": { "message": "upstream timeout" }
+      }
+    ]
+  }
+}
+```
+
+`queue_ack.items` is required, non-empty, and must contain exactly one entry for every item leased by this execution. Each entry needs the leased queue item `id` and one of these lowercase `status` values:
+
+| Status | Effect |
+| --- | --- |
+| `completed` | Terminal successful item. |
+| `failed` | Terminal failed item. |
+| `skipped` | Terminal intentionally unprocessed item. |
+| `retry` | Returns the item for another attempt, subject to the queue retry limit. |
+
+`summary` and `error` are optional JSON objects recorded with the item; include `error` for `retry` and `failed` outcomes so operators can diagnose them. `version` defaults to `1`; omit it only when the queue's `ack_contract.version` is also `1`.
+
+For a single-item queue, configure `action_params` to pass both the payload and `queue_item`, then return `queue_item.id` in the sole acknowledgement. For a batch queue, pass `items` and `queue_items`, then acknowledge every `queue_items[].id` exactly once. Do not rely on empty `action_params`: its default payload contract does not include `queue_item` or `queue_items`, so the action cannot reliably return the required IDs.
+
+Treat per-item business outcomes as acknowledgements: after handling an expected item error, emit a valid `retry`, `failed`, or `skipped` acknowledgement. A valid acknowledgement is honored for any terminal execution status, including `failed`, `cancelled`, and `timeout`. Missing or malformed `queue_ack` (including unknown fields), unsupported status, wrong ack version, duplicate/unexpected ID, or omitted leased ID fails queue-dispatch completion; the executor then handles leased items conservatively as retry candidates. A requested `retry` is promoted to `failed` after the queue's `dispatch.retry_limit` is exhausted (the default is `0`).
+
+See [Queue Administration](Queue-Administration#ack-contract) for queue configuration and lifecycle details.
 
 ## Standard environment variables
 
@@ -231,6 +302,188 @@ output:
   status:
     type: string
 ```
+
+## Emitting events and enqueueing queue items
+
+Python actions can call Attune with the [attune-sdk](https://pypi.org/project/attune-sdk/); make it available in the action runtime with `pip install attune-sdk`. Its `attune.context.client` uses the execution-scoped token and API URL; never read, print, or pass `ATTUNE_API_TOKEN` yourself.
+
+An action needs at least one execution permission-set ref so Attune issues that token. Event creation accepts execution tokens directly, so `standard` is sufficient. Enqueueing also requires `queue_items:create` scoped to the target queue:
+
+`permission_sets/my_pack.enqueue_follow_up.yaml`:
+
+```yaml
+ref: my_pack.enqueue_follow_up
+label: Enqueue follow-up work
+description: Allows actions to add items only to the follow-up queue.
+grants:
+  - resource: queue_items
+    actions: [create]
+    constraints:
+      refs: [my_pack.follow_up]
+```
+
+`actions/create_follow_up.yaml`:
+
+```yaml
+default_execution_permission_set_refs:
+  - standard
+  - my_pack.enqueue_follow_up
+```
+
+The event trigger must exist and be enabled, and its payload should match the trigger's declared output schema. The queue must accept new items, and the item payload must match its `item_schema`. Use an `item_key` when the work has a natural idempotency key.
+
+### Enqueueing through `attune-mcp` from a shell action
+
+`attune-mcp` is an MCP JSON-RPC server over stdin/stdout, not a CLI with `queue enqueue` or `event emit` subcommands. It inherits `ATTUNE_API_URL` and the execution-scoped `ATTUNE_API_TOKEN`; do not put either value in parameters, command arguments, logs, or output. Set `accesses_mcp: true` and include the narrow queue permission set shown above. `standard` alone does not grant `queue_items:create`.
+
+The only queue-writing MCP tool is `queues_enqueue`. Its required arguments are `ref` and `payload`; `item_key`, `priority`, and `metadata` are optional. MCP intentionally has no event-creation tool: emit events through the authenticated SDK client in the next example.
+
+`actions/enqueue_follow_up.yaml`:
+
+```yaml
+ref: my_pack.enqueue_follow_up
+label: Enqueue follow-up
+description: Adds one validated ticket to the follow-up queue.
+runner_type: shell
+entry_point: enqueue_follow_up.sh
+parameter_delivery: stdin
+parameter_format: dotenv
+output_format: json
+accesses_mcp: true
+default_execution_permission_set_refs:
+  - standard
+  - my_pack.enqueue_follow_up
+parameters:
+  ticket_id:
+    type: string
+    required: true
+output:
+  queued:
+    type: boolean
+```
+
+`actions/enqueue_follow_up.sh`:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+ticket_id=""
+while IFS= read -r line || [[ -n "$line" ]]; do
+  case "$line" in
+    ticket_id=*)
+      ticket_id="${line#ticket_id=}"
+      case "$ticket_id" in
+        \'*\') ticket_id="${ticket_id#\'}"; ticket_id="${ticket_id%\'}" ;;
+      esac
+      ;;
+  esac
+done
+
+[[ "$ticket_id" =~ ^[A-Za-z0-9._:-]+$ ]] ||
+  { echo "invalid or missing ticket_id" >&2; exit 1; }
+[[ -n "${ATTUNE_API_TOKEN:-}" ]] ||
+  { echo "execution API access is required" >&2; exit 1; }
+
+if ! response="$(
+  {
+    printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"enqueue-follow-up","version":"1.0"}}}'
+    printf '%s\n' '{"jsonrpc":"2.0","method":"notifications/initialized","params":{}}'
+    printf '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"queues_enqueue","arguments":{"ref":"my_pack.follow_up","payload":{"ticket_id":"%s"},"item_key":"follow-up-%s"}}}\n' "$ticket_id" "$ticket_id"
+  } | /opt/attune/agent/attune-mcp
+)"; then
+  echo "attune-mcp request failed" >&2
+  exit 1
+fi
+
+if grep -Eq '"error"|"isError":true' <<<"$response" ||
+  ! grep -q '"id":2' <<<"$response"; then
+  echo "queue item was not enqueued" >&2
+  exit 1
+fi
+printf '{"queued":true}\n'
+```
+
+The initial `initialize` request and `notifications/initialized` notification are required before `tools/call`. A tool/API failure is returned in the JSON-RPC response with `result.isError: true`; malformed protocol requests use the JSON-RPC `error` field. The server can still exit successfully, so check the response rather than its exit status alone. A queue request may create a new item (`201`) or update a pending item (`200`) when its queue permits the matching `item_key`. Events and queue writes are separate requests, not a transaction: if the later request fails, the earlier event or item remains recorded and the action should fail rather than claim complete success.
+
+`actions/create_follow_up.py`:
+
+```python
+#!/usr/bin/env python3
+from http import HTTPStatus
+
+import attune
+from attune.api_client.api.events import create_event
+from attune.api_client.api.queues import enqueue_queue_item
+from attune.api_client.models.create_event_request import CreateEventRequest
+from attune.api_client.models.create_event_request_payload import (
+    CreateEventRequestPayload,
+)
+from attune.api_client.models.enqueue_work_queue_item_request import (
+    EnqueueWorkQueueItemRequest,
+)
+from attune.api_client.models.enqueue_work_queue_item_request_payload import (
+    EnqueueWorkQueueItemRequestPayload,
+)
+
+
+def emit_event(trigger_ref: str, payload: dict) -> int:
+    event_payload = CreateEventRequestPayload()
+    for key, value in payload.items():
+        event_payload[key] = value
+
+    response = create_event.sync_detailed(
+        client=attune.context.client,
+        body=CreateEventRequest(
+            trigger_ref=trigger_ref,
+            payload=event_payload,
+        ),
+    )
+    if response.status_code != HTTPStatus.CREATED:
+        raise RuntimeError(
+            f"event creation failed ({response.status_code}): "
+            f"{response.content.decode('utf-8', errors='replace')}"
+        )
+    if response.parsed is None:
+        raise RuntimeError("event creation returned no event")
+    return response.parsed.data.id
+
+
+def enqueue_follow_up(ticket_id: str) -> int:
+    payload = EnqueueWorkQueueItemRequestPayload()
+    payload["ticket_id"] = ticket_id
+
+    response = enqueue_queue_item.sync_detailed(
+        "my_pack.follow_up",
+        client=attune.context.client,
+        body=EnqueueWorkQueueItemRequest(
+            payload=payload,
+            item_key=f"follow-up-{ticket_id}",
+        ),
+    )
+    if response.status_code not in {HTTPStatus.OK, HTTPStatus.CREATED}:
+        raise RuntimeError(
+            f"enqueue failed ({response.status_code}): "
+            f"{response.content.decode('utf-8', errors='replace')}"
+        )
+    if response.parsed is None:
+        raise RuntimeError("enqueue returned no queue item")
+    return response.parsed.data.id
+
+
+def main(ticket_id: str) -> dict:
+    event_id = emit_event(
+        "my_pack.follow_up_requested",
+        {"ticket_id": ticket_id},
+    )
+    queue_item_id = enqueue_follow_up(ticket_id)
+    return {"event_id": event_id, "queue_item_id": queue_item_id}
+
+
+attune.run_action(main)
+```
+
+The generated `create_event` and `enqueue_queue_item` wrappers use the execution-scoped client. `attune-mcp` does not expose event creation. Let either call fail the action rather than reporting success when an event or queue item was not created.
 
 ## Complete Python action example
 
