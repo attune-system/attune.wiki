@@ -56,6 +56,7 @@ Errors include an error message/code and appropriate HTTP status.
 | Events and enforcements | Event stream and rule-firing records. |
 | Inquiries | Human approval/input responses. |
 | Keys | Scoped secret/config storage. |
+| Data Caches | Owner-scoped namespaces, immutable generations, bounded reads, and copy-on-write refresh. |
 | Artifacts | Metadata, versions, uploads, downloads, streams, retention. |
 | Queues | Queue definitions and items. |
 | Runtimes and workers | Runtime definitions, worker status, health fields, and cordon operations. |
@@ -70,10 +71,11 @@ This wiki stores a versioned snapshot of the API contract:
 
 - [openapi.json](openapi.json)
 
-The running API also serves Swagger UI at `/docs` and live OpenAPI JSON at `/api-spec/openapi.json`. Refresh the wiki snapshot from a running local API with:
+The running API also serves Swagger UI at `/docs` and live OpenAPI JSON at `/api-spec/openapi.json`. Refresh the checked-in web and wiki snapshots from the Attune source tree with:
 
 ```bash
-curl -fsSL http://localhost:8080/api-spec/openapi.json -o wiki/openapi.json
+cargo run --quiet -p attune-api --bin export-openapi -- web/openapi.json
+cargo run --quiet -p attune-api --bin export-openapi -- ../attune.wiki/openapi.json
 ```
 
 The Web UI client can be regenerated from the running API.
@@ -95,6 +97,27 @@ Trigger list and detail endpoints use the same `referencing_pack_ref` context fo
 ## Pagination and filtering
 
 List/search endpoints should apply visibility filtering in database queries (not fetch-then-filter in memory for final results). Pagination totals/counts should be computed from the same visibility-filtered dataset returned to the caller.
+
+## Data Cache endpoints
+
+Data Cache routes are under `/api/v1/cache`. They provide 15 operations for:
+
+- Namespace list, create, show, policy update, and asynchronous delete.
+- Point lookup, bounded multi-ID lookup, and generation-pinned cursor scans.
+- Generation list/show and the begin, chunk upload, seal, promote, and abandon
+  refresh lifecycle.
+
+All requests include an explicit owner type. Pack, action, and sensor ownership
+also include an owner ref; system and authenticated-identity scopes do not.
+External IDs are sent in request bodies for point and multi-ID lookups.
+
+Cache reads return the selected `generation_id` and stale state. Cursor scans
+must send the returned cursor together with its pinned generation. Expired
+snapshots return `snapshot_expired`, and optimistic publication conflicts
+return `cache_precondition_failed`.
+
+See [Data Caches](Data-Caches) for the endpoint table, lifecycle, examples, and
+runtime access rules.
 
 ## Operational visibility endpoints
 
@@ -140,10 +163,11 @@ GET /api/v1/sensors/{sensor_ref}/logs
 GET /api/v1/sensors/{sensor_ref}/logs/{stdout|stderr}?tail=200
 ```
 
-The wiki `openapi.json` file is a snapshot. Regenerate it from a running API after route or schema changes:
+The wiki `openapi.json` file is a snapshot. Regenerate it from the source
+contract after route or schema changes:
 
 ```bash
-curl -fsSL http://localhost:8080/api-spec/openapi.json -o wiki/openapi.json
+cargo run --quiet -p attune-api --bin export-openapi -- ../attune.wiki/openapi.json
 ```
 
 ## Execution timeout fields

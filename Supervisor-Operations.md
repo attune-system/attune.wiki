@@ -1,6 +1,6 @@
 # Supervisor Operations
 
-`attune-supervisor` owns platform maintenance jobs that should not run inside request or execution workers. It manages runtime database retention for events, executions, enforcements, audit rows, queue runtime rows, worker state, and related history tables. It also performs cross-cutting maintenance checks such as time-based artifact version cleanup, stuck runtime-state monitoring, and retention-lag monitoring.
+`attune-supervisor` owns platform maintenance jobs that should not run inside request or execution workers. It manages runtime database retention for events, executions, enforcements, audit rows, queue runtime rows, worker state, and related history tables. It also manages Data Cache generation cleanup and performs cross-cutting maintenance checks such as time-based artifact version cleanup, stuck runtime-state monitoring, and retention-lag monitoring.
 
 ## Deployment coverage
 
@@ -75,6 +75,7 @@ These jobs run under the same supervisor advisory lock after the runtime retenti
 | Job | Default | Behavior |
 | --- | --- | --- |
 | Time-based artifact cleanup | Enabled | Deletes expired `artifact_version` rows for artifacts whose `retention_policy` is `minutes`, `hours`, or `days`; removes file-backed content from `artifacts_dir`; deletes empty artifact metadata rows that have no versions and no structured data. Version-count retention remains enforced by the database trigger. |
+| Data Cache lifecycle cleanup | Enabled | Expires abandoned staging generations, removes expired retired generations and entries in bounded batches, and completes cleanup for tombstoned namespaces while preserving active and still-readable snapshots. |
 | Stuck runtime monitoring | Enabled | Detects old non-terminal executions, expired leased queue items, and stale leased/dispatched queue dispatches. It emits deduplicated canonical `core.alert` events using the core pack trigger contract in `packs/core/triggers/alert.yaml`. |
 | Corrective runtime remediation | Enabled | After a larger grace window, marks stale non-terminal executions terminal (`canceling` -> `cancelled`, stale requested/scheduling/scheduled/running -> `abandoned`), releases stale queue leases/dispatches, reconciles terminal execution admission entries, promotes queued admission entries when capacity opens, and synchronizes stale workflow rows whose parent/children are already terminal. |
 | Retention-lag monitoring | Enabled | After retention runs, checks whether retention-eligible rows remain older than each target's configured retention window plus a grace threshold. It emits deduplicated canonical `core.alert` events for lagging targets. |
@@ -101,6 +102,32 @@ maintenance:
 Unlike runtime retention settings, these maintenance thresholds are service configuration and require a supervisor restart to change. Runtime retention target windows remain database-backed and hot-applied from `/retention`.
 
 Corrective remediation is idempotent and guarded by current status predicates so it does not overwrite active worker/executor progress. Alerting uses normal Attune events: the supervisor inserts an `event` row for trigger `core.alert` with the payload shape defined by `packs/core/triggers/alert.yaml`, and when RabbitMQ is configured it also publishes the corresponding `EventCreated` message. The supervisor also publishes normal execution lifecycle wakeups after corrective execution/admission changes so downstream workflow, queue, and policy processing can continue. If RabbitMQ is unavailable, it still corrects database state and writes the canonical `core.alert` event plus audit records, but logs that lifecycle wakeups could not be published.
+
+## Data Cache lifecycle
+
+Data Cache cleanup is asynchronous and bounded so large datasets do not create
+long maintenance transactions.
+
+- Abandoned `staging` generations expire after the configured staging window.
+- The `active` generation is always preserved.
+- Retired generations remain readable until `readable_until`; cursor and
+  explicit generation reads fail with `snapshot_expired` after that point.
+- Expired generation entries are deleted in batches before generation metadata
+  is removed.
+- Namespace deletion tombstones the namespace immediately. The supervisor
+  removes entries, generations, and finally the namespace.
+- Owner rows remain referenced until cleanup completes. Pack or component
+  teardown should wait for the tombstoned namespace to disappear.
+
+Quota planning must account for the active generation, still-readable retired
+generations, and one or more staging generations. A retention policy that
+cannot fit those states will block refresh publication with
+`cache_quota_exceeded`.
+
+Run at least one supervisor instance wherever Data Caches are enabled. Monitor
+stale/unpopulated namespaces, failed or old staging generations, retained
+bytes, and supervisor cycle failures. See [Data Caches](Data-Caches) for the
+publication and traversal contracts.
 
 ## Audit visibility
 
@@ -136,6 +163,7 @@ No audit row is emitted for a retention target with zero candidates in normal mo
 ## Related
 
 - [Configuration Reference](Configuration-Reference)
+- [Data Caches](Data-Caches)
 - [Operational Visibility](Operational-Visibility)
 - [Docker Operations](Docker-Operations)
 - [Kubernetes Operations](Kubernetes-Operations)

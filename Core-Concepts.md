@@ -96,6 +96,17 @@ An **inquiry** is a human-in-the-loop input or approval. It can be assigned to a
 
 A **key** stores scoped config or secret data. Values are JSON, so they can be strings, objects, arrays, numbers, or booleans. Encrypted values use the shared Attune crypto format.
 
+## Data Caches
+
+A **Data Cache** stores an owner-scoped external dataset as immutable
+generations. Refreshes upload and validate a staging generation before
+atomically promoting it. Readers use point lookup, bounded multi-ID lookup, or
+a generation-pinned cursor scan.
+
+Data Caches are not Keys: cache values are plain business data, are never
+injected into action secret input, and use the dedicated `caches` RBAC
+resource. See [Data Caches](Data-Caches).
+
 ## Artifacts
 
 An **artifact** is execution output: files, logs, progress entries, URLs, or structured data. Artifacts have visibility:
@@ -113,7 +124,10 @@ A **work queue** stores durable business work items. The executor leases ready q
 
 An **identity** is a user or service account. Roles and permissions grant access to resources. Permission sets can also be delegated to executions, allowing a worker action or AI agent to call back into Attune with narrowly scoped access.
 
-The reserved execution permission ref `standard` grants only action/pack-scoped key and artifact access for the executing action and, for workflow children, the containing workflow action/pack.
+The reserved execution permission ref `standard` grants action/pack-scoped key
+and artifact access plus cache read access for the executing action and pack.
+For workflow children, the containing workflow action and pack are also
+included.
 
 ## Next
 

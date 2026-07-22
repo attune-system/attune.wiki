@@ -14,6 +14,7 @@
 - [Permissions and RBAC](Permissions-and-RBAC)
 - [Policy Administration](Policy-Administration)
 - [Pack Administration](Pack-Administration)
+- [Data Caches](Data-Caches)
 - [Queue Administration](Queue-Administration)
 - [Artifact Administration](Artifact-Administration)
 - [Identity Operations](User-and-Team-Operations)

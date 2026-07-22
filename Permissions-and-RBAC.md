@@ -50,6 +50,29 @@ Cross-owner access to non-standard packs requires meaningful constrained grants.
 
 Keys are scoped by owner type and owner ref. Identity-owned keys are visible/decryptable/mutable only by the owner unless a constrained `keys:*` grant matches the key scope. Broad unconstrained key grants do not reveal another identity's keys.
 
+## Data Caches
+
+Data Caches use the dedicated `caches` resource with `read`, `create`,
+`update`, and `delete` actions. Cache permissions are independent of Keys and
+Artifacts.
+
+Cache grants can be constrained by owner type, owner ref, and namespace:
+
+```yaml
+grants:
+  - resource: caches
+    actions: [read]
+    constraints:
+      owner_types: [pack]
+      owner_refs: [salesforce]
+      refs: [salesforce.users]
+```
+
+Namespace lists return only rows visible through the caller's effective cache
+grants. Unauthorized requests do not reveal whether a namespace or generation
+exists. Use explicit named permission sets for cache refresh or cross-owner
+access.
+
 ## Operational metadata decrypt
 
 Operational read permissions are intentionally separate from secret disclosure. A user with read access can inspect IDs, refs, status, timestamps, and non-secret JSON values on events, enforcements, and executions. Secret-designated fields remain redacted unless the caller also has the matching decrypt action.
@@ -174,6 +197,12 @@ grants:
       refs:
         - my_pack.api_credentials
       encrypted: true
+  - resource: caches
+    actions: [read]
+    constraints:
+      owner_types: [pack]
+      owner_refs: [my_pack]
+      refs: [my_pack.lookup_data]
 ```
 
 Supported constraint keys are `pack_refs`, `owner`, `owner_types`, `owner_refs`, `visibility`, `execution_scope`, `refs`, `ids`, `encrypted`, and `attributes`. Use `owner: self` for identity-owned resources that must belong to the caller; use `execution_scope: self` or `descendants` for execution-scoped access patterns.
@@ -186,9 +215,17 @@ Add `events:decrypt`, `enforcements:decrypt`, or `executions:decrypt` only when 
 
 - `keys:read` and `keys:decrypt` for pack/action-scoped keys owned by the executing action/pack.
 - `artifacts:read/create/update/delete` for pack/action-scoped artifacts owned by the executing action/pack.
-- For workflow child executions, the containing workflow action/pack is also included so a workflow can pass its own scoped credentials/artifacts to child task actions.
+- `caches:read` for cache namespaces owned by the executing action/pack.
+- For workflow child executions, the containing workflow action/pack is also included so a workflow can expose its scoped keys, artifacts, and cache data to child task actions.
 
-Use `standard` for common action-local key/artifact access. Use named permission sets for broader or cross-system access.
+Use `standard` for common action-local key/artifact access and read-only Data
+Cache access. Cache creation, refresh, policy changes, and deletion require
+explicit named permission sets.
+
+Managed sensor cache access uses signed authority scoped to the sensor and pack
+grants. Sensor tokens do not inherit a user's identity roles. Execution and
+sensor cache authorization fails closed when signed authority is missing or
+invalid.
 
 ## AI agents and MCP
 
@@ -208,7 +245,7 @@ Do not run AI agents with full user access unless the workflow intentionally del
 
 - Give humans roles for what they need in the Web UI/CLI.
 - Use constrained grants for keys, artifacts, packs, and queues; restrict `audit_log:read` to trusted admins.
-- Prefer `standard` for execution-local key/artifact access.
+- Prefer `standard` for execution-local key/artifact access and read-only cache access.
 - Create named execution permission sets for explicit agent/API tool access.
 - Review audit logs for sensitive permission, key, artifact, and pack operations.
 
@@ -216,4 +253,5 @@ Do not run AI agents with full user access unless the workflow intentionally del
 
 - [Authentication and Identity](Authentication-and-Identity)
 - [Writing Actions](Writing-Actions)
+- [Data Caches](Data-Caches)
 - [Using Pack Actions in Workflows](Using-Pack-Actions-in-Workflows)

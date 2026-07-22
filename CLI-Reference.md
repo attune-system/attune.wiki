@@ -221,6 +221,55 @@ attune key delete my_token --yes
 
 Keys can store structured JSON, not just strings.
 
+## Data Caches
+
+`attune cache` manages versioned external-data caches separately from Keys and
+Secrets. Every namespace-addressed command requires `--owner-type`; pack,
+action, and sensor owners also require the matching owner-ref flag.
+
+```bash
+# Namespace policy
+attune cache namespace list --owner-type pack --owner-pack-ref salesforce
+attune cache namespace create salesforce.users --owner-type pack --owner-pack-ref salesforce
+attune cache namespace show salesforce.users --owner-type pack --owner-pack-ref salesforce
+attune cache namespace update salesforce.users --owner-type pack --owner-pack-ref salesforce \
+  --freshness-target-seconds 3600
+attune cache namespace delete salesforce.users --owner-type pack --owner-pack-ref salesforce --yes
+
+# Reads and generation history
+attune cache entry get salesforce.users 005xx --owner-type pack --owner-pack-ref salesforce
+attune cache entry get-many salesforce.users --owner-type pack --owner-pack-ref salesforce \
+  --external-id 005xx --external-id-file ids.txt
+attune cache entry scan salesforce.users --owner-type pack --owner-pack-ref salesforce
+attune cache generation list salesforce.users --owner-type pack --owner-pack-ref salesforce
+attune cache generation show salesforce.users 123 --owner-type pack --owner-pack-ref salesforce
+
+# Refresh
+attune cache refresh begin salesforce.users --owner-type pack --owner-pack-ref salesforce \
+  --expected-chunk-count 1 --expect-empty
+attune cache refresh upload salesforce.users 123 --owner-type pack --owner-pack-ref salesforce \
+  --chunk-index 0 --file users.ndjson
+attune cache refresh seal salesforce.users 123 --owner-type pack --owner-pack-ref salesforce
+attune cache refresh promote salesforce.users 123 --owner-type pack --owner-pack-ref salesforce \
+  --expect-empty
+attune cache refresh abort salesforce.users 123 --owner-type pack --owner-pack-ref salesforce --yes
+```
+
+Use `attune cache refresh apply <namespace> --input <ndjson>` for a bounded
+single-command refresh. It still requires `--expected-active <id>` or
+`--expect-empty` and never force-promotes over another writer.
+
+For streaming scans:
+
+```bash
+attune --output ndjson cache entry scan salesforce.users \
+  --owner-type pack --owner-pack-ref salesforce --all > users.ndjson
+```
+
+Entries go to stdout one per line; pinned generation and cursor metadata go to
+stderr. See [Data Caches](Data-Caches) for ownership, lifecycle, quotas, and
+error behavior.
+
 ## Artifacts
 
 ```bash
@@ -263,6 +312,7 @@ Direct event creation is intentionally not exposed through MCP.
 ## Related
 
 - [API Reference](API-Reference)
+- [Data Caches](Data-Caches)
 - [Permissions and RBAC](Permissions-and-RBAC)
 - [MCP Server Local Setup](MCP-Server-Local-Setup)
 - [Using Pack Actions in Workflows](Using-Pack-Actions-in-Workflows)

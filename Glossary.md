@@ -6,6 +6,9 @@
 | Agent worker | Universal `attune-agent` worker injected into an arbitrary container. |
 | Alert | `core.alert` event emitted for Attune operational exceptions. |
 | Artifact | Versioned execution output such as files, progress, logs, or URLs. |
+| Data Cache | Owner-scoped, versioned external dataset read through point, multi-ID, or cursor APIs. |
+| Cache generation | Immutable dataset snapshot progressing through staging, ready, active, retired, or failed state. |
+| Cache namespace | Normalized dataset name combined with an explicit system, identity, pack, action, or sensor owner. |
 | Cordon | Operator intent flag that prevents new scheduling on a worker without marking it unhealthy. |
 | Enforcement | Record that a rule fired for an event. |
 | Event | Immutable trigger occurrence. |
@@ -43,5 +46,6 @@
 ## Related
 
 - [Core Concepts](Core-Concepts)
+- [Data Caches](Data-Caches)
 - [Architecture](Architecture)
 - [Operational Visibility](Operational-Visibility)

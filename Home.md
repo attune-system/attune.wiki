@@ -78,6 +78,7 @@ Attune connects external systems to internal automation through loosely coupled 
 - **Work queues** provide durable business queues for automation that should be accepted now and dispatched later under concurrency, batching, coalescing, and retry policies.
 - **Policies** control execution throughput with one effective policy per execution: action policies override pack policies, pack policies override global policies, and higher priority wins within the same scope.
 - **Packs** are the unit of automation content. A pack groups related actions, sensors, triggers, rules, workflows, queues, runtimes, schemas, and configuration.
+- **Data Caches** hold owner-scoped, immutable generations of external business data for deliberate point, multi-ID, and cursor-based reads. They are separate from secrets and execution artifacts.
 - **Workers and agents** execute actions. Standard workers run known runtime sets, while the universal Attune agent can be injected into arbitrary containers and auto-detect available runtimes.
 - **Artifacts** capture execution outputs such as logs, files, progress updates, URLs, images, and data tables. Retention policies keep artifact storage bounded.
 - **Audit and retention services** record security-relevant activity and keep runtime metadata manageable. The supervisor service applies runtime database retention and corrective maintenance so events, executions, audit rows, queue runtime data, workers, and related operational state do not grow forever.
@@ -89,7 +90,7 @@ Attune uses PostgreSQL/TimescaleDB for durable runtime state and time-series his
 - Install a local system with [Admin Quick Start](Admin-Quick-Start), [Docker Operations](Docker-Operations), or [Linux Package Installation](Linux-Package-Installation).
 - Learn the building blocks in [What is Attune?](What-is-Attune), [Core Concepts](Core-Concepts), and [Architecture](Architecture).
 - Create automation content with [Pack Developer Guide](Pack-Developer-Guide), [Writing Actions](Writing-Actions), [Writing Dashboards](Writing-Dashboards), [Writing Sensors](Writing-Sensors), [Writing and Managing Rules](Writing-and-Managing-Rules), and [Writing Workflows](Writing-Workflows).
-- Operate the platform with [Operational Visibility](Operational-Visibility), [Policy Administration](Policy-Administration), [Supervisor Operations](Supervisor-Operations), [Queue Administration](Queue-Administration), and [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting).
+- Operate the platform with [Operational Visibility](Operational-Visibility), [Policy Administration](Policy-Administration), [Data Caches](Data-Caches), [Supervisor Operations](Supervisor-Operations), [Queue Administration](Queue-Administration), and [Monitoring and Troubleshooting](Monitoring-and-Troubleshooting).
 - Integrate external tools through the [CLI Reference](CLI-Reference), [API Reference](API-Reference), and [YAML Reference](YAML-Reference).
 
 ## Maintenance note
