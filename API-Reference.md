@@ -119,6 +119,15 @@ return `cache_precondition_failed`.
 See [Data Caches](Data-Caches) for the endpoint table, lifecycle, examples, and
 runtime access rules.
 
+Workflow-native cache traversal exposes a separate safe progress endpoint:
+
+```http
+GET /api/v1/executions/{id}/workflow-cache-iterations
+```
+
+It follows normal execution visibility and omits cache values, external IDs,
+scan cursors, and workflow secrets.
+
 ## Operational visibility endpoints
 
 Worker list responses include operational fields such as role, observed status, cordon state, heartbeat age, stale-heartbeat flag, health state, runtime support, and load. Worker list filters can be used to retrieve action workers, sensor workers, cordoned workers, or unhealthy workers.

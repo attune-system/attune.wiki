@@ -1,5 +1,7 @@
 # Data Caches
 
+![Data Cache namespace list with owner and freshness filters](screenshots/Data-Caches.png)
+
 Data Caches store owner-scoped, versioned external business data for actions,
 workflows, sensors, and operators to query deliberately. They are designed for
 read-mostly datasets such as customer records, inventories, CMDB snapshots, and
@@ -80,6 +82,82 @@ owner. The supervisor drains the retained data asynchronously. Reinstalling
 the pack may create a new live definition while the old tombstoned generation
 history is still being reclaimed.
 
+### Cache definition reference
+
+Each file in `caches/` defines exactly one namespace. Definitions are strict:
+unknown fields cause pack installation to fail. The following is the complete
+shape, including every supported policy option:
+
+| Field | Required | Default | Meaning |
+| --- | --- | --- | --- |
+| `ref` | Yes | None | Stable, pack-qualified definition ID, such as `salesforce.users`. It identifies this declaration across pack upgrades; it is not the namespace query argument. |
+| `namespace` | Yes | None | Queryable lowercase dataset name. It must match `[a-z0-9][a-z0-9._-]{0,127}` and is unique within its owner scope. |
+| `owner_type` | Yes | None | Owner of the dataset: `pack`, `action`, or `sensor`. Pack definitions cannot use `system` or `identity`. |
+| `owner_ref` | Yes | None | The pack ref for a `pack` owner, or the full action/sensor ref for the other owner types. An action or sensor must belong to the installing pack. |
+| `freshness_target_seconds` | No | `3600` | Age at which an active generation is reported as stale. `0` disables stale classification. It does not remove data or prevent ordinary reads. |
+| `max_records_per_generation` | No | `200000` | Maximum records accepted in one candidate generation. A sealed generation exceeding this cannot be promoted. |
+| `max_generation_bytes` | No | `536870912` (512 MiB) | Maximum accounted bytes in one generation. |
+| `max_retained_bytes` | No | `2147483648` (2 GiB) | Maximum accounted bytes retained across the namespace's generations. Allow room for the active snapshot, retained readers, and an incoming generation. |
+| `max_retained_generations` | No | `5` | Maximum generation count retained when a new generation is promoted. Must be at least `2` so readers can finish traversing the prior snapshot. |
+| `max_staging_generations` | No | `2` | Maximum concurrent `staging` generations. Must be at least `1`; increase only when independent producers genuinely need to prepare snapshots concurrently. |
+
+All numeric policy values except the two generation-count fields may be zero,
+but zero record or byte limits allow only a zero-sized generation. In normal
+use, configure positive values. Policy updates affect future lifecycle
+admission and do not alter existing immutable entries.
+
+### Pack deployment workflow
+
+Use a declarative definition when the cache is part of a pack's contract. For
+example, a pack with an action that refreshes Salesforce users can be laid out
+as follows:
+
+```text
+salesforce/
+├── pack.yaml
+├── actions/
+│   └── refresh_users.yaml
+└── caches/
+    └── users.yaml
+```
+
+`caches/users.yaml`:
+
+```yaml
+ref: salesforce.users
+namespace: users
+owner_type: action
+owner_ref: salesforce.refresh_users
+freshness_target_seconds: 3600
+max_records_per_generation: 200000
+max_generation_bytes: 536870912
+max_retained_bytes: 2147483648
+max_retained_generations: 5
+max_staging_generations: 2
+```
+
+Install or update the pack normally:
+
+```bash
+attune pack upload ./salesforce
+# Or install/update through the usual pack source workflow.
+```
+
+Attune loads cache files after actions and sensors, so the owner must be
+declared in the same install. Confirm the deployed policy and capture the
+active generation before a refresh:
+
+```bash
+attune cache namespace show users \
+  --owner-type action --owner-action-ref salesforce.refresh_users
+```
+
+Use the API or CLI to create `system`- or `identity`-owned namespaces. Use an
+API/CLI namespace rather than a pack definition when an operator, rather than
+the pack, owns its lifecycle. Pack deployment is declarative policy management,
+not data ingestion: it creates or updates the namespace but never uploads
+records.
+
 ## Generations and publication
 
 Every published dataset is an immutable generation:
@@ -106,6 +184,54 @@ Publication is copy-on-write:
 If another refresh wins first, promotion returns
 `cache_precondition_failed` rather than overwriting newer data. Abandon a
 refresh that should not proceed.
+
+### Entry and refresh metadata
+
+An uploaded entry has this JSON shape. `external_id` is an opaque,
+case-sensitive identifier; do not normalize it. `value` is any JSON value,
+though an object makes a durable business-data contract easier to evolve.
+
+```json
+{
+  "external_id": "005xx000001ABC",
+  "value": {
+    "name": "Ada Lovelace",
+    "email": "ada@example.test",
+    "active": true
+  },
+  "source_updated_at": "2026-07-31T12:00:00Z",
+  "source_checksum": "a-source-specific-version-or-digest"
+}
+```
+
+`source_updated_at` and `source_checksum` are optional descriptive metadata;
+Attune does not interpret them to merge records. Records are replaced only by
+publishing a complete new generation. For the CLI, write one entry object per
+line in an NDJSON file:
+
+```ndjson
+{"external_id":"005xx000001ABC","value":{"name":"Ada Lovelace","active":true}}
+{"external_id":"005xx000001DEF","value":{"name":"Grace Hopper","active":true}}
+```
+
+The refresh begin request records producer metadata used for retries and
+validation:
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `client_refresh_id` | Yes | Stable producer-generated ID. Repeating `begin` with the same fields is idempotent; changing fields is a conflict. |
+| `expected_active_generation_id` | Yes | Generation seen before refresh. Use `null` or CLI `--expect-empty` only for the first publication. Supply the same expectation at promotion. |
+| `expected_chunk_count` | Yes | Number of contiguous, zero-based chunks expected. A zero-record snapshot can use `0`; otherwise upload indexes `0` through `count - 1`. |
+| `expected_record_count` | No | Expected total record count, validated when sealing. |
+| `expected_size_bytes` | No | Expected total accounted byte size, validated when sealing. |
+| `source_revision` | No | Upstream revision, timestamp, cursor, or other producer traceability value. |
+
+The service accepts at most 10,000 entries and approximately 32 MiB of
+encoded data per API upload chunk. Individual `value` JSON is limited to 1
+MiB and identifier/checksum text to 1,024 bytes. CLI `refresh apply` defaults
+to 1,000 records per chunk and permits up to 10,000; it also rejects NDJSON
+lines larger than 1 MiB. Split unusually large source records before using
+them as cache values.
 
 ## Reading cache entries
 
@@ -135,10 +261,45 @@ Read responses report whether the active generation is stale. Set
 `require_fresh=true` when stale data must fail with `cache_stale`. An
 uninitialized namespace returns `cache_not_populated`.
 
+## Platform deployment
+
+Data Caches are stored in PostgreSQL. Deploy the Attune release containing the
+cache migration before deploying packs that contain `caches/*.yaml`. Apply the
+normal deployment migration job, or run `sqlx migrate run --source ./migrations`
+when operating from source. No separate cache service or object store is
+required.
+
+Run at least one `attune-supervisor` instance wherever caches are enabled. It
+expires abandoned uploads, preserves still-readable snapshots after promotion,
+and reclaims retired records and tombstoned namespaces in bounded batches.
+Without it, cache reads and publication work, but failed uploads and retired
+storage are not automatically reclaimed.
+
+Before production rollout:
+
+1. Size each namespace for an active generation, the retained snapshots needed
+   for cursor readers, and a concurrent staging generation.
+2. Grant the operator or producer the needed `caches:create` and
+   `caches:update` permissions; grant consumers only `caches:read`.
+3. Confirm PostgreSQL backups, replicas, and volumes meet the classification of
+   the business data. Cache values are plaintext application data, not
+   encrypted secrets.
+4. Configure and monitor cache retention through **Runtime Retention** or
+   `GET`/`PUT /api/v1/retention-config`. See
+   [Supervisor Operations](Supervisor-Operations#cache-retention-configuration)
+   for every `cache_retention` setting and its defaults.
+5. Review the startup-loaded `cache_admission` limits in
+   [Supervisor Operations](Supervisor-Operations#cache-admission-configuration).
+   Use identical values on every API instance.
+6. Deploy pack metadata, run an initial refresh, then check namespace health
+   and the supervisor logs before enabling dependent automation.
+
 ## Web UI
 
 Open **Data Caches** at `/caches`. It is a sibling of **Keys & Secrets**, not a
 mode inside it.
+
+![Data Cache namespace overview showing policy and active generation health](screenshots/Data-Caches-Overview.png)
 
 The web UI supports:
 
@@ -191,7 +352,8 @@ attune cache refresh upload salesforce.users 123 \
   --chunk-index 0 --file users-part-0.ndjson
 
 attune cache refresh seal salesforce.users 123 \
-  --owner-type pack --owner-pack-ref salesforce
+  --owner-type pack --owner-pack-ref salesforce \
+  --expected-chunk-count 2
 
 attune cache refresh promote salesforce.users 123 \
   --owner-type pack --owner-pack-ref salesforce --expect-empty
@@ -276,9 +438,81 @@ authority fails closed. Managed sensors receive signed cache authority scoped
 to the exact sensor and pack grants they need; they do not inherit the
 triggering identity's roles.
 
-Actions and sensors should use the Attune runtime client rather than assembling
-requests manually. Cache records remain API data and are never mixed into
-secret parameter delivery.
+Actions and sensors should use an Attune runtime or generated client where one
+is available. Direct HTTP clients must preserve the documented owner,
+generation, cursor, and error semantics. Cache records remain API data and are
+never mixed into secret parameter delivery.
+
+### Using a cache from an action or sensor
+
+An action receives API credentials only when its execution has non-empty
+permission-set references. Add `standard` to read namespaces owned by that
+action or its pack:
+
+```yaml
+ref: salesforce.use_cached_user
+label: Use cached user
+runner_type: python
+entry_point: use_cached_user.py
+default_execution_permission_set_refs:
+  - standard
+```
+
+At runtime, use `ATTUNE_API_URL` and `ATTUNE_API_TOKEN` with the cache API (or
+a generated client). Fetch only required entries, and page through scans while
+retaining the returned generation and cursor. `standard` grants read access
+only; cache refreshes, namespace policy changes, and deletion need a named
+`caches` grant.
+
+```python
+import json
+import os
+import urllib.request
+
+namespace = "users"
+request = urllib.request.Request(
+    f"{os.environ['ATTUNE_API_URL'].rstrip('/')}/api/v1/cache/namespaces/"
+    f"{namespace}/entries/lookup",
+    data=json.dumps({
+        "owner_type": "pack",
+        "owner_ref": "salesforce",
+        "external_id": "005xx000001ABC",
+        "require_fresh": False,
+    }).encode(),
+    headers={
+        "Authorization": f"Bearer {os.environ['ATTUNE_API_TOKEN']}",
+        "Content-Type": "application/json",
+    },
+    method="POST",
+)
+
+with urllib.request.urlopen(request, timeout=30) as response:
+    item = json.load(response)["data"]["item"]
+
+if item is not None:
+    print(item["value"]["name"])
+```
+
+The caller should handle `item: null` as an authorized cache miss and should
+not log complete records unless that disclosure is intentional.
+
+The writer grant referenced above can be declared as:
+
+```yaml
+ref: salesforce.cache_writer
+label: Salesforce cache writer
+grants:
+  - resource: caches
+    actions: [create, update]
+    constraints:
+      owner_types: [action]
+      owner_refs: [salesforce.refresh_users]
+      refs: [users]
+```
+
+Managed sensors use their own signed, scoped authority and do not inherit the
+identity that created a rule. Do not place upstream credentials in the cache:
+keep those in Keys and Secrets and use cache entries only for business data.
 
 ## Retention and operations
 
@@ -312,6 +546,11 @@ Cache-specific conflict and validation responses include stable machine codes:
 | `cache_precondition_failed` | The expected active generation no longer matches. |
 | `cache_conflict` | The requested lifecycle transition conflicts with current state. |
 | `cache_quota_exceeded` | A namespace, generation, staging, or retained-data quota would be exceeded. |
+| `cache_global_namespace_limit_exceeded` | The deployment-wide live namespace admission limit was reached. |
+| `cache_owner_namespace_limit_exceeded` | The canonical owner's live namespace admission limit was reached. |
+| `cache_owner_unpublished_generations_limit_exceeded` | The canonical owner has too many `staging` or `ready` generations. |
+| `cache_global_physical_bytes_limit_exceeded` | Deployment-wide physical cache-entry usage reached its admission limit. |
+| `cache_owner_physical_bytes_limit_exceeded` | The canonical owner's physical cache-entry usage reached its admission limit. |
 | `cache_duplicate_external_id` | An ingest contains duplicate external IDs; identifiers are not echoed. |
 | `namespace_deleted` | The namespace is tombstoned and pending cleanup. |
 

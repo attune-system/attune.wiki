@@ -77,9 +77,10 @@ Canonical task fields:
 | `next` | Ordered transition list evaluated when the task reaches a terminal result. Each transition can include `when`, `publish`, and `do`. |
 | `retry` | Retry policy for failed or timed-out child executions. Contains `count`, `delay`, `backoff`, optional `max_delay`, and optional `on_error`. `on_error` is parsed and preserved, but the current scheduler retries based on failed/timeout status and remaining retry count rather than evaluating `on_error`. |
 | `timeout` | Maximum runtime in seconds for the child execution. Must be positive when set. Timeout transitions can use `timed_out()`. |
-| `with_items` | Expression used for item expansion. Arrays expand into one child execution per element; non-array values are wrapped as a single item. |
-| `batch_size` | Optional positive batch size metadata for itemized tasks. It is parsed and preserved, but current dispatch behavior is controlled by `concurrency`, not batch grouping. |
-| `concurrency` | Maximum number of `with_items` children published at once. Defaults to serial execution when omitted. |
+| `with_items` | Expression used for item expansion. Arrays expand into child executions; it cannot be combined with `iterate_cache`. |
+| `iterate_cache` | Native bounded iteration over a generation-pinned Data Cache. It is supported by action tasks and cannot be combined with `with_items`. See [Iterating Data Caches in Workflows](Iterating-Data-Caches-in-Workflows). |
+| `batch_size` | Optional positive batch size for `with_items` or `iterate_cache`. A batch is supplied as the `item` array; omit it or set `1` for one item per child. |
+| `concurrency` | Maximum number of item or cache-batch children in flight. Defaults to serial execution when omitted. |
 | `join` | Join barrier count. The task waits for that many inbound predecessor completions before running. |
 | `worker_selector` | Optional worker-label selector override for the child execution. Omit to inherit the action default; use `{}` to clear. |
 | `worker_tolerations` | Optional worker taint toleration override. Omit to inherit the action default; use `[]` to clear. |
@@ -123,8 +124,8 @@ Use canonical namespaces:
 | `task` | `{{ task.start.id }}` | Completed task results keyed by task name. `task.start` is the raw `execution.result` JSON for the completed `start` task. Nested properties are whatever that action returned, for example `task.fetch.data.items` if the `fetch` action result contains `{ "data": { "items": [...] } }`. |
 | `config` | `{{ config.base_url }}` | Read-only pack configuration namespace supported by the renderer. In the current workflow scheduler this namespace is not populated and resolves to `null`; when a renderer provides pack config, use normal object access such as `config.api.url` or bracket access for unusual key names. |
 | `keystore` | `{{ keystore.api_token }}` | Read-only decrypted key namespace supported by the renderer. In the current workflow scheduler this namespace is not populated and resolves to `null`; when a renderer provides key values, structured keys preserve JSON type and can be accessed with paths such as `keystore.db.password`. |
-| `item` | `{{ item.name }}` | Current element for a `with_items` child execution. Only available while rendering an itemized task. |
-| `index` | `{{ index }}` | Zero-based index for the current `with_items` item. Only available while rendering an itemized task. |
+| `item` | `{{ item.name }}` | Current element for a `with_items` child or the current cache entry/batch for an `iterate_cache` child. |
+| `index` | `{{ index }}` | Zero-based item or batch index while rendering an itemized task. |
 | `system` | `{{ system.workflow_start }}` | System-provided workflow context values. Currently the supported property is `workflow_start`, the timestamp captured when the workflow context is created or rebuilt. |
 
 Aliases such as `vars`, `variables`, and `tasks` exist for compatibility, but new workflows should use canonical names.
@@ -211,6 +212,11 @@ tasks:
 
 Arrays create one child execution row per element. Non-array values are wrapped as a single item. All child execution rows are created up front. Only `concurrency` items are published initially; the executor publishes more as running items finish.
 
+When `batch_size` is greater than `1`, consecutive values are supplied as an
+array in `item`; `index` is the batch number. For large persisted datasets, use
+[Iterating Data Caches in Workflows](Iterating-Data-Caches-in-Workflows) rather
+than first materializing a cache into workflow context.
+
 ## Retries and timeouts
 
 ```yaml
@@ -265,5 +271,7 @@ next:
 ## Related
 
 - [Using Pack Actions in Workflows](Using-Pack-Actions-in-Workflows)
+- [Iterating Data Caches in Workflows](Iterating-Data-Caches-in-Workflows)
+- [Data Caches](Data-Caches)
 - [Permissions and RBAC](Permissions-and-RBAC)
 - [YAML Reference](YAML-Reference)

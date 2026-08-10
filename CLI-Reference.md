@@ -249,7 +249,8 @@ attune cache refresh begin salesforce.users --owner-type pack --owner-pack-ref s
   --expected-chunk-count 1 --expect-empty
 attune cache refresh upload salesforce.users 123 --owner-type pack --owner-pack-ref salesforce \
   --chunk-index 0 --file users.ndjson
-attune cache refresh seal salesforce.users 123 --owner-type pack --owner-pack-ref salesforce
+attune cache refresh seal salesforce.users 123 --owner-type pack --owner-pack-ref salesforce \
+  --expected-chunk-count 1
 attune cache refresh promote salesforce.users 123 --owner-type pack --owner-pack-ref salesforce \
   --expect-empty
 attune cache refresh abort salesforce.users 123 --owner-type pack --owner-pack-ref salesforce --yes

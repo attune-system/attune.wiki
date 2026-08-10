@@ -124,6 +124,66 @@ generations, and one or more staging generations. A retention policy that
 cannot fit those states will block refresh publication with
 `cache_quota_exceeded`.
 
+### Cache retention configuration
+
+Cache retention is part of the database-backed runtime retention object. The
+top-level `cache_retention` YAML block seeds it only on first start; afterward,
+use **Runtime Retention** or `GET`/`PUT /api/v1/retention-config`. The supervisor
+reloads the persisted values each cycle without a restart.
+
+```yaml
+cache_retention:
+  enabled: true
+  batch_size: 1000
+  max_batches_per_generation: 20
+  max_generations_per_cycle: 50
+  max_namespaces_per_cycle: 50
+  min_traversal_window_seconds: 3600
+  staging_expiry_seconds: 86400
+  dry_run: false
+  freshness_alerts_enabled: true
+  freshness_alert_grace_seconds: 900
+  staging_failure_alert_threshold: 3
+  alert_cooldown_seconds: 3600
+  alert_limit_per_cycle: 25
+```
+
+| Field | Default | Meaning |
+| --- | ---: | --- |
+| `enabled` | `true` | Enables cache cleanup within the retention cycle. |
+| `batch_size` | `1000` | Maximum cache-entry rows deleted in one bounded batch. |
+| `max_batches_per_generation` | `20` | Maximum deletion batches for one generation per cycle. |
+| `max_generations_per_cycle` | `50` | Maximum failed or expired-retired generations processed per cycle. |
+| `max_namespaces_per_cycle` | `50` | Maximum namespaces inspected for expiry/freshness and tombstone completion per cycle. |
+| `min_traversal_window_seconds` | `3600` | Minimum post-retirement readability window. |
+| `staging_expiry_seconds` | `86400` | Age at which abandoned `staging` or `ready` generations are failed. |
+| `dry_run` | `false` | Reports candidates and metrics without deleting or changing rows. |
+| `freshness_alerts_enabled` | `true` | Enables stale-generation and repeated-refresh-failure alerts. |
+| `freshness_alert_grace_seconds` | `900` | Additional age beyond a namespace freshness target before alerting. |
+| `staging_failure_alert_threshold` | `3` | Consecutive failed generations before repeated-failure alerting. |
+| `alert_cooldown_seconds` | `3600` | Duplicate cache-alert suppression window. |
+| `alert_limit_per_cycle` | `25` | Maximum cache alerts of each kind emitted per cycle. |
+
+### Cache admission configuration
+
+`cache_admission` is startup-loaded API configuration, not runtime retention.
+All values must be positive. Configure the same values on every API instance
+and restart the API after changing them.
+
+```yaml
+cache_admission:
+  max_live_namespaces: 10000
+  max_live_namespaces_per_owner: 1000
+  max_physical_bytes: 107374182400
+  max_physical_bytes_per_owner: 10737418240
+  max_unpublished_generations_per_owner: 100
+```
+
+Physical-byte accounting includes every generation state and tombstoned
+namespaces until cleanup actually deletes their entries. Admission failures do
+not evict published data, and capacity is not recovered immediately when a
+namespace is tombstoned.
+
 Run at least one supervisor instance wherever Data Caches are enabled. Monitor
 stale/unpopulated namespaces, failed or old staging generations, retained
 bytes, and supervisor cycle failures. See [Data Caches](Data-Caches) for the

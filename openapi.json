@@ -11,7 +11,7 @@
       "name": "MIT",
       "url": "https://opensource.org/licenses/MIT"
     },
-    "version": "0.2.1"
+    "version": "0.3.0"
   },
   "servers": [
     {
@@ -2958,7 +2958,7 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "type": "string"
+                "$ref": "#/components/schemas/ArtifactVersionByRefUploadForm"
               }
             }
           },
@@ -4507,7 +4507,7 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "type": "string"
+                "$ref": "#/components/schemas/ArtifactVersionUploadForm"
               }
             }
           },
@@ -5266,7 +5266,6 @@
           {
             "name": "owner_type",
             "in": "query",
-            "description": "Owner type: `system`, `identity`, `pack`, `action`, or `sensor`.",
             "required": true,
             "schema": {
               "$ref": "#/components/schemas/OwnerType"
@@ -5275,7 +5274,62 @@
           {
             "name": "owner_ref",
             "in": "query",
-            "description": "Owner reference (pack/action/sensor ref). Omitted for system scope.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "namespace",
+            "in": "query",
+            "description": "Case-insensitive namespace substring.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "freshness",
+            "in": "query",
+            "description": "Filter by active-generation freshness state.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/components/schemas/CacheNamespaceFreshness"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Requested page size (bounded server-side).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64",
+              "maximum": 500,
+              "minimum": 1
+            },
+            "example": 100
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Opaque keyset cursor from a prior page.",
             "required": false,
             "schema": {
               "type": [
@@ -5291,35 +5345,47 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "description": "Standard API response wrapper",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "description": "Wrapper for a namespace list scoped to one owner.",
-                      "required": [
-                        "namespaces"
-                      ],
-                      "properties": {
-                        "namespaces": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/CacheNamespaceResponse"
-                          }
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Optional message"
-                    }
-                  }
+                  "$ref": "#/components/schemas/CacheNamespaceListApiResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid owner selector, filter, limit, or cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Cache scope is not accessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheForbiddenResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Cache metadata lookup failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -5353,160 +5419,60 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "description": "Standard API response wrapper",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "description": "Namespace metadata and freshness/health summary. Never includes entries.",
-                      "required": [
-                        "id",
-                        "owner_type",
-                        "owner",
-                        "owner_ref",
-                        "namespace",
-                        "active_generation",
-                        "freshness_target_seconds",
-                        "max_records_per_generation",
-                        "max_generation_bytes",
-                        "max_retained_bytes",
-                        "max_retained_generations",
-                        "max_staging_generations",
-                        "tombstoned",
-                        "created",
-                        "updated",
-                        "cache_not_populated",
-                        "stale",
-                        "record_count",
-                        "size_bytes",
-                        "source_revision",
-                        "last_refreshed_at"
-                      ],
-                      "properties": {
-                        "active_generation": {
-                          "oneOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "$ref": "#/components/schemas/i64"
-                            }
-                          ]
-                        },
-                        "cache_not_populated": {
-                          "type": "boolean",
-                          "description": "True when there is no active generation (uninitialized dataset)."
-                        },
-                        "created": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "freshness_target_seconds": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "id": {
-                          "$ref": "#/components/schemas/i64"
-                        },
-                        "last_refreshed_at": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time",
-                          "description": "When the active generation was published."
-                        },
-                        "max_generation_bytes": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "max_records_per_generation": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "max_retained_bytes": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "max_retained_generations": {
-                          "type": "integer",
-                          "format": "int32"
-                        },
-                        "max_staging_generations": {
-                          "type": "integer",
-                          "format": "int32"
-                        },
-                        "namespace": {
-                          "type": "string"
-                        },
-                        "owner": {
-                          "type": "string",
-                          "description": "Canonical owner key (`system` or a numeric owner id as text)."
-                        },
-                        "owner_ref": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "description": "Owner reference for display, when known."
-                        },
-                        "owner_type": {
-                          "$ref": "#/components/schemas/OwnerType"
-                        },
-                        "record_count": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64",
-                          "description": "Active generation record count, when populated."
-                        },
-                        "size_bytes": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64",
-                          "description": "Active generation size in bytes, when populated."
-                        },
-                        "source_revision": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "description": "Active generation source revision, when populated."
-                        },
-                        "stale": {
-                          "type": "boolean",
-                          "description": "True when the active generation's age exceeds the freshness target."
-                        },
-                        "tombstoned": {
-                          "type": "boolean",
-                          "description": "Whether the namespace is tombstoned and pending bounded cleanup."
-                        },
-                        "updated": {
-                          "type": "string",
-                          "format": "date-time"
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Optional message"
-                    }
-                  }
+                  "$ref": "#/components/schemas/CacheNamespaceApiResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid owner selector, namespace, or policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Namespace creation is not permitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheForbiddenResponse"
                 }
               }
             }
           },
           "409": {
-            "description": "Namespace already exists"
+            "description": "Namespace already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Namespace creation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -5561,160 +5527,60 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "description": "Standard API response wrapper",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "description": "Namespace metadata and freshness/health summary. Never includes entries.",
-                      "required": [
-                        "id",
-                        "owner_type",
-                        "owner",
-                        "owner_ref",
-                        "namespace",
-                        "active_generation",
-                        "freshness_target_seconds",
-                        "max_records_per_generation",
-                        "max_generation_bytes",
-                        "max_retained_bytes",
-                        "max_retained_generations",
-                        "max_staging_generations",
-                        "tombstoned",
-                        "created",
-                        "updated",
-                        "cache_not_populated",
-                        "stale",
-                        "record_count",
-                        "size_bytes",
-                        "source_revision",
-                        "last_refreshed_at"
-                      ],
-                      "properties": {
-                        "active_generation": {
-                          "oneOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "$ref": "#/components/schemas/i64"
-                            }
-                          ]
-                        },
-                        "cache_not_populated": {
-                          "type": "boolean",
-                          "description": "True when there is no active generation (uninitialized dataset)."
-                        },
-                        "created": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "freshness_target_seconds": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "id": {
-                          "$ref": "#/components/schemas/i64"
-                        },
-                        "last_refreshed_at": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time",
-                          "description": "When the active generation was published."
-                        },
-                        "max_generation_bytes": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "max_records_per_generation": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "max_retained_bytes": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "max_retained_generations": {
-                          "type": "integer",
-                          "format": "int32"
-                        },
-                        "max_staging_generations": {
-                          "type": "integer",
-                          "format": "int32"
-                        },
-                        "namespace": {
-                          "type": "string"
-                        },
-                        "owner": {
-                          "type": "string",
-                          "description": "Canonical owner key (`system` or a numeric owner id as text)."
-                        },
-                        "owner_ref": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "description": "Owner reference for display, when known."
-                        },
-                        "owner_type": {
-                          "$ref": "#/components/schemas/OwnerType"
-                        },
-                        "record_count": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64",
-                          "description": "Active generation record count, when populated."
-                        },
-                        "size_bytes": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64",
-                          "description": "Active generation size in bytes, when populated."
-                        },
-                        "source_revision": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "description": "Active generation source revision, when populated."
-                        },
-                        "stale": {
-                          "type": "boolean",
-                          "description": "True when the active generation's age exceeds the freshness target."
-                        },
-                        "tombstoned": {
-                          "type": "boolean",
-                          "description": "Whether the namespace is tombstoned and pending bounded cleanup."
-                        },
-                        "updated": {
-                          "type": "string",
-                          "format": "date-time"
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Optional message"
-                    }
-                  }
+                  "$ref": "#/components/schemas/CacheNamespaceApiResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid owner selector or namespace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Namespace is not accessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheForbiddenResponse"
                 }
               }
             }
           },
           "404": {
-            "description": "Namespace not found"
+            "description": "Namespace not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Namespace lookup failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -5756,160 +5622,70 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "description": "Standard API response wrapper",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "description": "Namespace metadata and freshness/health summary. Never includes entries.",
-                      "required": [
-                        "id",
-                        "owner_type",
-                        "owner",
-                        "owner_ref",
-                        "namespace",
-                        "active_generation",
-                        "freshness_target_seconds",
-                        "max_records_per_generation",
-                        "max_generation_bytes",
-                        "max_retained_bytes",
-                        "max_retained_generations",
-                        "max_staging_generations",
-                        "tombstoned",
-                        "created",
-                        "updated",
-                        "cache_not_populated",
-                        "stale",
-                        "record_count",
-                        "size_bytes",
-                        "source_revision",
-                        "last_refreshed_at"
-                      ],
-                      "properties": {
-                        "active_generation": {
-                          "oneOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "$ref": "#/components/schemas/i64"
-                            }
-                          ]
-                        },
-                        "cache_not_populated": {
-                          "type": "boolean",
-                          "description": "True when there is no active generation (uninitialized dataset)."
-                        },
-                        "created": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "freshness_target_seconds": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "id": {
-                          "$ref": "#/components/schemas/i64"
-                        },
-                        "last_refreshed_at": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time",
-                          "description": "When the active generation was published."
-                        },
-                        "max_generation_bytes": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "max_records_per_generation": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "max_retained_bytes": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "max_retained_generations": {
-                          "type": "integer",
-                          "format": "int32"
-                        },
-                        "max_staging_generations": {
-                          "type": "integer",
-                          "format": "int32"
-                        },
-                        "namespace": {
-                          "type": "string"
-                        },
-                        "owner": {
-                          "type": "string",
-                          "description": "Canonical owner key (`system` or a numeric owner id as text)."
-                        },
-                        "owner_ref": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "description": "Owner reference for display, when known."
-                        },
-                        "owner_type": {
-                          "$ref": "#/components/schemas/OwnerType"
-                        },
-                        "record_count": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64",
-                          "description": "Active generation record count, when populated."
-                        },
-                        "size_bytes": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64",
-                          "description": "Active generation size in bytes, when populated."
-                        },
-                        "source_revision": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "description": "Active generation source revision, when populated."
-                        },
-                        "stale": {
-                          "type": "boolean",
-                          "description": "True when the active generation's age exceeds the freshness target."
-                        },
-                        "tombstoned": {
-                          "type": "boolean",
-                          "description": "Whether the namespace is tombstoned and pending bounded cleanup."
-                        },
-                        "updated": {
-                          "type": "string",
-                          "format": "date-time"
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Optional message"
-                    }
-                  }
+                  "$ref": "#/components/schemas/CacheNamespaceApiResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid owner selector, namespace, or policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Namespace update is not permitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheForbiddenResponse"
                 }
               }
             }
           },
           "404": {
-            "description": "Namespace not found"
+            "description": "Namespace not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Namespace is deleted or policy update conflicts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Namespace update failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -5962,55 +5738,70 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "description": "Standard API response wrapper",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "description": "Tombstone/queued-cleanup status returned by namespace deletion.",
-                      "required": [
-                        "id",
-                        "namespace",
-                        "tombstoned",
-                        "cleanup_pending",
-                        "status"
-                      ],
-                      "properties": {
-                        "cleanup_pending": {
-                          "type": "boolean",
-                          "description": "Cleanup is asynchronous; entries are reclaimed in bounded batches."
-                        },
-                        "id": {
-                          "$ref": "#/components/schemas/i64"
-                        },
-                        "namespace": {
-                          "type": "string"
-                        },
-                        "status": {
-                          "type": "string"
-                        },
-                        "tombstoned": {
-                          "type": "boolean"
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Optional message"
-                    }
-                  }
+                  "$ref": "#/components/schemas/CacheNamespaceDeletionApiResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid owner selector or namespace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Namespace deletion is not permitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheForbiddenResponse"
                 }
               }
             }
           },
           "404": {
-            "description": "Namespace not found"
+            "description": "Namespace not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Namespace deletion conflicts with current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Namespace deletion failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -6066,8 +5857,11 @@
                 "integer",
                 "null"
               ],
-              "format": "int64"
-            }
+              "format": "int64",
+              "maximum": 1000,
+              "minimum": 1
+            },
+            "example": 100
           },
           {
             "name": "require_fresh",
@@ -6112,72 +5906,70 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "description": "Standard API response wrapper",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "description": "One generation-pinned scan page.",
-                      "required": [
-                        "generation_id",
-                        "items",
-                        "next_cursor",
-                        "cursor_expires_at",
-                        "record_count",
-                        "stale"
-                      ],
-                      "properties": {
-                        "cursor_expires_at": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "generation_id": {
-                          "$ref": "#/components/schemas/i64"
-                        },
-                        "items": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/CacheEntryResponse"
-                          }
-                        },
-                        "next_cursor": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "record_count": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64"
-                        },
-                        "stale": {
-                          "type": "boolean"
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Optional message"
-                    }
-                  }
+                  "$ref": "#/components/schemas/CacheScanPageApiResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid owner selector, page shape, generation, or cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Namespace is not accessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Namespace not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "409": {
-            "description": "Snapshot expired or cache not populated"
+            "description": "Cache is stale, unpopulated, deleted, or the snapshot expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Cache scan failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -6221,47 +6013,67 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "description": "Standard API response wrapper",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "description": "Point lookup response. `item = None` is an authorized miss.",
-                      "required": [
-                        "generation_id",
-                        "item",
-                        "stale"
-                      ],
-                      "properties": {
-                        "generation_id": {
-                          "$ref": "#/components/schemas/i64"
-                        },
-                        "item": {
-                          "oneOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "$ref": "#/components/schemas/CacheEntryResponse"
-                            }
-                          ]
-                        },
-                        "stale": {
-                          "type": "boolean"
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Optional message"
-                    }
-                  }
+                  "$ref": "#/components/schemas/CachePointLookupApiResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid owner selector, namespace, or lookup request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Namespace is not accessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Namespace not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Cache is stale, unpopulated, deleted, or the snapshot expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Cache lookup failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -6308,50 +6120,67 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "description": "Standard API response wrapper",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "description": "Bounded multi-ID lookup response. Missing IDs are reported explicitly.",
-                      "required": [
-                        "generation_id",
-                        "items",
-                        "missing_external_ids",
-                        "stale"
-                      ],
-                      "properties": {
-                        "generation_id": {
-                          "$ref": "#/components/schemas/i64"
-                        },
-                        "items": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/CacheEntryResponse"
-                          }
-                        },
-                        "missing_external_ids": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "stale": {
-                          "type": "boolean"
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Optional message"
-                    }
-                  }
+                  "$ref": "#/components/schemas/CacheMultiLookupApiResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid owner selector, namespace, or identifier list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Namespace is not accessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Namespace not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Cache is stale, unpopulated, deleted, or the snapshot expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Cache lookup failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -6384,7 +6213,6 @@
           {
             "name": "owner_type",
             "in": "query",
-            "description": "Owner type: `system`, `identity`, `pack`, `action`, or `sensor`.",
             "required": true,
             "schema": {
               "$ref": "#/components/schemas/OwnerType"
@@ -6393,7 +6221,34 @@
           {
             "name": "owner_ref",
             "in": "query",
-            "description": "Owner reference (pack/action/sensor ref). Omitted for system scope.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Requested page size (bounded server-side).",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64",
+              "maximum": 500,
+              "minimum": 1
+            },
+            "example": 100
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Opaque keyset cursor from a prior page.",
             "required": false,
             "schema": {
               "type": [
@@ -6409,35 +6264,57 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "description": "Standard API response wrapper",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "description": "Wrapper for a generation list.",
-                      "required": [
-                        "generations"
-                      ],
-                      "properties": {
-                        "generations": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/CacheGenerationResponse"
-                          }
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Optional message"
-                    }
-                  }
+                  "$ref": "#/components/schemas/CacheGenerationListApiResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid owner selector, limit, or cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Namespace is not accessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Namespace not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Generation metadata lookup failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -6482,173 +6359,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "description": "Standard API response wrapper",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "description": "Immutable generation metadata. Also serves as the refresh-lifecycle\noperation response for create/upload/seal/promote/abandon.",
-                      "required": [
-                        "generation_id",
-                        "namespace_id",
-                        "status",
-                        "client_refresh_id",
-                        "expected_active_generation_id",
-                        "expected_chunk_count",
-                        "expected_record_count",
-                        "expected_size_bytes",
-                        "record_count",
-                        "size_bytes",
-                        "checksum_algorithm",
-                        "checksum",
-                        "source_revision",
-                        "created_by",
-                        "created",
-                        "sealed",
-                        "activated",
-                        "retired",
-                        "readable_until",
-                        "failed",
-                        "failure_reason"
-                      ],
-                      "properties": {
-                        "activated": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "checksum": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "checksum_algorithm": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "client_refresh_id": {
-                          "type": "string"
-                        },
-                        "created": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "created_by": {
-                          "oneOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "$ref": "#/components/schemas/i64"
-                            }
-                          ]
-                        },
-                        "expected_active_generation_id": {
-                          "oneOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "$ref": "#/components/schemas/i64",
-                              "description": "Optimistic active-generation value captured when this refresh began.\n`null` means the namespace was expected to be unpopulated."
-                            }
-                          ]
-                        },
-                        "expected_chunk_count": {
-                          "type": "integer",
-                          "format": "int32"
-                        },
-                        "expected_record_count": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64"
-                        },
-                        "expected_size_bytes": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64"
-                        },
-                        "failed": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "failure_reason": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "generation_id": {
-                          "$ref": "#/components/schemas/i64",
-                          "description": "Generation identifier (accepted by the client as `generation`/`id`)."
-                        },
-                        "namespace_id": {
-                          "$ref": "#/components/schemas/i64"
-                        },
-                        "readable_until": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "record_count": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "retired": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "sealed": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "size_bytes": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "source_revision": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "status": {
-                          "$ref": "#/components/schemas/CacheGenerationState",
-                          "description": "Lifecycle state: `staging`, `ready`, `active`, `retired`, or `failed`."
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Optional message"
-                    }
-                  }
+                  "$ref": "#/components/schemas/CacheGenerationApiResponse"
                 }
               }
             }
@@ -6658,179 +6369,70 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "description": "Standard API response wrapper",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "description": "Immutable generation metadata. Also serves as the refresh-lifecycle\noperation response for create/upload/seal/promote/abandon.",
-                      "required": [
-                        "generation_id",
-                        "namespace_id",
-                        "status",
-                        "client_refresh_id",
-                        "expected_active_generation_id",
-                        "expected_chunk_count",
-                        "expected_record_count",
-                        "expected_size_bytes",
-                        "record_count",
-                        "size_bytes",
-                        "checksum_algorithm",
-                        "checksum",
-                        "source_revision",
-                        "created_by",
-                        "created",
-                        "sealed",
-                        "activated",
-                        "retired",
-                        "readable_until",
-                        "failed",
-                        "failure_reason"
-                      ],
-                      "properties": {
-                        "activated": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "checksum": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "checksum_algorithm": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "client_refresh_id": {
-                          "type": "string"
-                        },
-                        "created": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "created_by": {
-                          "oneOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "$ref": "#/components/schemas/i64"
-                            }
-                          ]
-                        },
-                        "expected_active_generation_id": {
-                          "oneOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "$ref": "#/components/schemas/i64",
-                              "description": "Optimistic active-generation value captured when this refresh began.\n`null` means the namespace was expected to be unpopulated."
-                            }
-                          ]
-                        },
-                        "expected_chunk_count": {
-                          "type": "integer",
-                          "format": "int32"
-                        },
-                        "expected_record_count": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64"
-                        },
-                        "expected_size_bytes": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64"
-                        },
-                        "failed": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "failure_reason": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "generation_id": {
-                          "$ref": "#/components/schemas/i64",
-                          "description": "Generation identifier (accepted by the client as `generation`/`id`)."
-                        },
-                        "namespace_id": {
-                          "$ref": "#/components/schemas/i64"
-                        },
-                        "readable_until": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "record_count": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "retired": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "sealed": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "size_bytes": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "source_revision": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "status": {
-                          "$ref": "#/components/schemas/CacheGenerationState",
-                          "description": "Lifecycle state: `staging`, `ready`, `active`, `retired`, or `failed`."
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Optional message"
-                    }
-                  }
+                  "$ref": "#/components/schemas/CacheGenerationApiResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid owner selector, namespace, or generation request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Generation creation is not permitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Namespace not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "409": {
-            "description": "Client refresh id conflicts with different parameters"
+            "description": "Refresh id, active-generation precondition, namespace state, or quota conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Generation creation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -6895,179 +6497,60 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "description": "Standard API response wrapper",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "description": "Immutable generation metadata. Also serves as the refresh-lifecycle\noperation response for create/upload/seal/promote/abandon.",
-                      "required": [
-                        "generation_id",
-                        "namespace_id",
-                        "status",
-                        "client_refresh_id",
-                        "expected_active_generation_id",
-                        "expected_chunk_count",
-                        "expected_record_count",
-                        "expected_size_bytes",
-                        "record_count",
-                        "size_bytes",
-                        "checksum_algorithm",
-                        "checksum",
-                        "source_revision",
-                        "created_by",
-                        "created",
-                        "sealed",
-                        "activated",
-                        "retired",
-                        "readable_until",
-                        "failed",
-                        "failure_reason"
-                      ],
-                      "properties": {
-                        "activated": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "checksum": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "checksum_algorithm": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "client_refresh_id": {
-                          "type": "string"
-                        },
-                        "created": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "created_by": {
-                          "oneOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "$ref": "#/components/schemas/i64"
-                            }
-                          ]
-                        },
-                        "expected_active_generation_id": {
-                          "oneOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "$ref": "#/components/schemas/i64",
-                              "description": "Optimistic active-generation value captured when this refresh began.\n`null` means the namespace was expected to be unpopulated."
-                            }
-                          ]
-                        },
-                        "expected_chunk_count": {
-                          "type": "integer",
-                          "format": "int32"
-                        },
-                        "expected_record_count": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64"
-                        },
-                        "expected_size_bytes": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64"
-                        },
-                        "failed": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "failure_reason": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "generation_id": {
-                          "$ref": "#/components/schemas/i64",
-                          "description": "Generation identifier (accepted by the client as `generation`/`id`)."
-                        },
-                        "namespace_id": {
-                          "$ref": "#/components/schemas/i64"
-                        },
-                        "readable_until": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "record_count": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "retired": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "sealed": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "size_bytes": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "source_revision": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "status": {
-                          "$ref": "#/components/schemas/CacheGenerationState",
-                          "description": "Lifecycle state: `staging`, `ready`, `active`, `retired`, or `failed`."
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Optional message"
-                    }
-                  }
+                  "$ref": "#/components/schemas/CacheGenerationApiResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid owner selector, namespace, or generation id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Namespace is not accessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheForbiddenResponse"
                 }
               }
             }
           },
           "404": {
-            "description": "Generation not found"
+            "description": "Namespace or generation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Generation lookup failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -7121,173 +6604,67 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "description": "Standard API response wrapper",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "description": "Immutable generation metadata. Also serves as the refresh-lifecycle\noperation response for create/upload/seal/promote/abandon.",
-                      "required": [
-                        "generation_id",
-                        "namespace_id",
-                        "status",
-                        "client_refresh_id",
-                        "expected_active_generation_id",
-                        "expected_chunk_count",
-                        "expected_record_count",
-                        "expected_size_bytes",
-                        "record_count",
-                        "size_bytes",
-                        "checksum_algorithm",
-                        "checksum",
-                        "source_revision",
-                        "created_by",
-                        "created",
-                        "sealed",
-                        "activated",
-                        "retired",
-                        "readable_until",
-                        "failed",
-                        "failure_reason"
-                      ],
-                      "properties": {
-                        "activated": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "checksum": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "checksum_algorithm": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "client_refresh_id": {
-                          "type": "string"
-                        },
-                        "created": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "created_by": {
-                          "oneOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "$ref": "#/components/schemas/i64"
-                            }
-                          ]
-                        },
-                        "expected_active_generation_id": {
-                          "oneOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "$ref": "#/components/schemas/i64",
-                              "description": "Optimistic active-generation value captured when this refresh began.\n`null` means the namespace was expected to be unpopulated."
-                            }
-                          ]
-                        },
-                        "expected_chunk_count": {
-                          "type": "integer",
-                          "format": "int32"
-                        },
-                        "expected_record_count": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64"
-                        },
-                        "expected_size_bytes": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64"
-                        },
-                        "failed": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "failure_reason": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "generation_id": {
-                          "$ref": "#/components/schemas/i64",
-                          "description": "Generation identifier (accepted by the client as `generation`/`id`)."
-                        },
-                        "namespace_id": {
-                          "$ref": "#/components/schemas/i64"
-                        },
-                        "readable_until": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "record_count": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "retired": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "sealed": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "size_bytes": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "source_revision": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "status": {
-                          "$ref": "#/components/schemas/CacheGenerationState",
-                          "description": "Lifecycle state: `staging`, `ready`, `active`, `retired`, or `failed`."
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Optional message"
-                    }
-                  }
+                  "$ref": "#/components/schemas/CacheGenerationApiResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid owner selector, namespace, or generation id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Generation abandonment is not permitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Namespace or generation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Generation cannot be abandoned from its current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Generation abandonment failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -7350,183 +6727,84 @@
         },
         "responses": {
           "200": {
-            "description": "Chunk accepted",
+            "description": "Chunk accepted or idempotently replayed",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "description": "Standard API response wrapper",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "description": "Immutable generation metadata. Also serves as the refresh-lifecycle\noperation response for create/upload/seal/promote/abandon.",
-                      "required": [
-                        "generation_id",
-                        "namespace_id",
-                        "status",
-                        "client_refresh_id",
-                        "expected_active_generation_id",
-                        "expected_chunk_count",
-                        "expected_record_count",
-                        "expected_size_bytes",
-                        "record_count",
-                        "size_bytes",
-                        "checksum_algorithm",
-                        "checksum",
-                        "source_revision",
-                        "created_by",
-                        "created",
-                        "sealed",
-                        "activated",
-                        "retired",
-                        "readable_until",
-                        "failed",
-                        "failure_reason"
-                      ],
-                      "properties": {
-                        "activated": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "checksum": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "checksum_algorithm": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "client_refresh_id": {
-                          "type": "string"
-                        },
-                        "created": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "created_by": {
-                          "oneOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "$ref": "#/components/schemas/i64"
-                            }
-                          ]
-                        },
-                        "expected_active_generation_id": {
-                          "oneOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "$ref": "#/components/schemas/i64",
-                              "description": "Optimistic active-generation value captured when this refresh began.\n`null` means the namespace was expected to be unpopulated."
-                            }
-                          ]
-                        },
-                        "expected_chunk_count": {
-                          "type": "integer",
-                          "format": "int32"
-                        },
-                        "expected_record_count": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64"
-                        },
-                        "expected_size_bytes": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64"
-                        },
-                        "failed": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "failure_reason": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "generation_id": {
-                          "$ref": "#/components/schemas/i64",
-                          "description": "Generation identifier (accepted by the client as `generation`/`id`)."
-                        },
-                        "namespace_id": {
-                          "$ref": "#/components/schemas/i64"
-                        },
-                        "readable_until": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "record_count": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "retired": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "sealed": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "size_bytes": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "source_revision": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "status": {
-                          "$ref": "#/components/schemas/CacheGenerationState",
-                          "description": "Lifecycle state: `staging`, `ready`, `active`, `retired`, or `failed`."
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Optional message"
-                    }
-                  }
+                  "$ref": "#/components/schemas/CacheGenerationApiResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid owner selector, chunk index, or chunk body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Chunk upload is not permitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Namespace or generation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "409": {
-            "description": "Chunk conflict"
+            "description": "Chunk, generation state, duplicate identifier, or quota conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Chunk request exceeds the configured body limit",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Chunk upload failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -7580,179 +6858,70 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "description": "Standard API response wrapper",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "description": "Immutable generation metadata. Also serves as the refresh-lifecycle\noperation response for create/upload/seal/promote/abandon.",
-                      "required": [
-                        "generation_id",
-                        "namespace_id",
-                        "status",
-                        "client_refresh_id",
-                        "expected_active_generation_id",
-                        "expected_chunk_count",
-                        "expected_record_count",
-                        "expected_size_bytes",
-                        "record_count",
-                        "size_bytes",
-                        "checksum_algorithm",
-                        "checksum",
-                        "source_revision",
-                        "created_by",
-                        "created",
-                        "sealed",
-                        "activated",
-                        "retired",
-                        "readable_until",
-                        "failed",
-                        "failure_reason"
-                      ],
-                      "properties": {
-                        "activated": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "checksum": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "checksum_algorithm": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "client_refresh_id": {
-                          "type": "string"
-                        },
-                        "created": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "created_by": {
-                          "oneOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "$ref": "#/components/schemas/i64"
-                            }
-                          ]
-                        },
-                        "expected_active_generation_id": {
-                          "oneOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "$ref": "#/components/schemas/i64",
-                              "description": "Optimistic active-generation value captured when this refresh began.\n`null` means the namespace was expected to be unpopulated."
-                            }
-                          ]
-                        },
-                        "expected_chunk_count": {
-                          "type": "integer",
-                          "format": "int32"
-                        },
-                        "expected_record_count": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64"
-                        },
-                        "expected_size_bytes": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64"
-                        },
-                        "failed": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "failure_reason": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "generation_id": {
-                          "$ref": "#/components/schemas/i64",
-                          "description": "Generation identifier (accepted by the client as `generation`/`id`)."
-                        },
-                        "namespace_id": {
-                          "$ref": "#/components/schemas/i64"
-                        },
-                        "readable_until": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "record_count": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "retired": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "sealed": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "size_bytes": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "source_revision": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "status": {
-                          "$ref": "#/components/schemas/CacheGenerationState",
-                          "description": "Lifecycle state: `staging`, `ready`, `active`, `retired`, or `failed`."
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Optional message"
-                    }
-                  }
+                  "$ref": "#/components/schemas/CacheGenerationApiResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid owner selector, namespace, or promotion request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Generation promotion is not permitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Namespace or generation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "409": {
-            "description": "Promotion precondition failed"
+            "description": "Promotion state or active-generation precondition failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Generation promotion failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -7806,173 +6975,67 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "description": "Standard API response wrapper",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "description": "Immutable generation metadata. Also serves as the refresh-lifecycle\noperation response for create/upload/seal/promote/abandon.",
-                      "required": [
-                        "generation_id",
-                        "namespace_id",
-                        "status",
-                        "client_refresh_id",
-                        "expected_active_generation_id",
-                        "expected_chunk_count",
-                        "expected_record_count",
-                        "expected_size_bytes",
-                        "record_count",
-                        "size_bytes",
-                        "checksum_algorithm",
-                        "checksum",
-                        "source_revision",
-                        "created_by",
-                        "created",
-                        "sealed",
-                        "activated",
-                        "retired",
-                        "readable_until",
-                        "failed",
-                        "failure_reason"
-                      ],
-                      "properties": {
-                        "activated": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "checksum": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "checksum_algorithm": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "client_refresh_id": {
-                          "type": "string"
-                        },
-                        "created": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "created_by": {
-                          "oneOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "$ref": "#/components/schemas/i64"
-                            }
-                          ]
-                        },
-                        "expected_active_generation_id": {
-                          "oneOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "$ref": "#/components/schemas/i64",
-                              "description": "Optimistic active-generation value captured when this refresh began.\n`null` means the namespace was expected to be unpopulated."
-                            }
-                          ]
-                        },
-                        "expected_chunk_count": {
-                          "type": "integer",
-                          "format": "int32"
-                        },
-                        "expected_record_count": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64"
-                        },
-                        "expected_size_bytes": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "format": "int64"
-                        },
-                        "failed": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "failure_reason": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "generation_id": {
-                          "$ref": "#/components/schemas/i64",
-                          "description": "Generation identifier (accepted by the client as `generation`/`id`)."
-                        },
-                        "namespace_id": {
-                          "$ref": "#/components/schemas/i64"
-                        },
-                        "readable_until": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "record_count": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "retired": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "sealed": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "size_bytes": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "source_revision": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "status": {
-                          "$ref": "#/components/schemas/CacheGenerationState",
-                          "description": "Lifecycle state: `staging`, `ready`, `active`, `retired`, or `failed`."
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Optional message"
-                    }
-                  }
+                  "$ref": "#/components/schemas/CacheGenerationApiResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid owner selector, namespace, or seal expectations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Generation sealing is not permitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Namespace or generation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Generation state or seal expectations conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Generation sealing failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -10315,6 +9378,144 @@
         ]
       }
     },
+    "/api/v1/executions/{id}/workflow-cache-iterations": {
+      "get": {
+        "tags": [
+          "executions"
+        ],
+        "summary": "List safe workflow cache iteration status for an execution.",
+        "operationId": "list_workflow_cache_iterations",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Execution ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Workflow cache iteration status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Standard API response wrapper",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "Safe operational status for one workflow cache iteration.",
+                        "required": [
+                          "task_name",
+                          "namespace_id",
+                          "generation_id",
+                          "state",
+                          "scanned_count",
+                          "dispatched_count",
+                          "page_size",
+                          "batch_size",
+                          "concurrency",
+                          "created",
+                          "updated"
+                        ],
+                        "properties": {
+                          "batch_size": {
+                            "type": "integer",
+                            "format": "int32"
+                          },
+                          "completed_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "concurrency": {
+                            "type": "integer",
+                            "format": "int32"
+                          },
+                          "created": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "dispatched_count": {
+                            "type": "integer",
+                            "format": "int64"
+                          },
+                          "error_summary": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "maxLength": 1024
+                          },
+                          "generation_id": {
+                            "type": "integer",
+                            "format": "int64"
+                          },
+                          "namespace_id": {
+                            "type": "integer",
+                            "format": "int64"
+                          },
+                          "page_size": {
+                            "type": "integer",
+                            "format": "int32"
+                          },
+                          "scanned_count": {
+                            "type": "integer",
+                            "format": "int64"
+                          },
+                          "state": {
+                            "$ref": "#/components/schemas/WorkflowCacheIterationState"
+                          },
+                          "task_name": {
+                            "type": "string"
+                          },
+                          "updated": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Optional message"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Execution is not visible to the caller"
+          },
+          "404": {
+            "description": "Execution not found"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/api/v1/history/{entity_type}": {
       "get": {
         "tags": [
@@ -10944,6 +10145,9 @@
           },
           "404": {
             "description": "Identity not found"
+          },
+          "409": {
+            "description": "Identity cache cleanup is pending"
           }
         },
         "security": [
@@ -14135,7 +13339,7 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "type": "string"
+                "$ref": "#/components/schemas/PackUploadForm"
               }
             }
           },
@@ -23177,583 +22381,6 @@
           }
         }
       },
-      "ApiResponse_CacheGenerationListResponse": {
-        "type": "object",
-        "description": "Standard API response wrapper",
-        "required": [
-          "data"
-        ],
-        "properties": {
-          "data": {
-            "type": "object",
-            "description": "Wrapper for a generation list.",
-            "required": [
-              "generations"
-            ],
-            "properties": {
-              "generations": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/CacheGenerationResponse"
-                }
-              }
-            }
-          },
-          "message": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Optional message"
-          }
-        }
-      },
-      "ApiResponse_CacheGenerationResponse": {
-        "type": "object",
-        "description": "Standard API response wrapper",
-        "required": [
-          "data"
-        ],
-        "properties": {
-          "data": {
-            "type": "object",
-            "description": "Immutable generation metadata. Also serves as the refresh-lifecycle\noperation response for create/upload/seal/promote/abandon.",
-            "required": [
-              "generation_id",
-              "namespace_id",
-              "status",
-              "client_refresh_id",
-              "expected_active_generation_id",
-              "expected_chunk_count",
-              "expected_record_count",
-              "expected_size_bytes",
-              "record_count",
-              "size_bytes",
-              "checksum_algorithm",
-              "checksum",
-              "source_revision",
-              "created_by",
-              "created",
-              "sealed",
-              "activated",
-              "retired",
-              "readable_until",
-              "failed",
-              "failure_reason"
-            ],
-            "properties": {
-              "activated": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "date-time"
-              },
-              "checksum": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "checksum_algorithm": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "client_refresh_id": {
-                "type": "string"
-              },
-              "created": {
-                "type": "string",
-                "format": "date-time"
-              },
-              "created_by": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/i64"
-                  }
-                ]
-              },
-              "expected_active_generation_id": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/i64",
-                    "description": "Optimistic active-generation value captured when this refresh began.\n`null` means the namespace was expected to be unpopulated."
-                  }
-                ]
-              },
-              "expected_chunk_count": {
-                "type": "integer",
-                "format": "int32"
-              },
-              "expected_record_count": {
-                "type": [
-                  "integer",
-                  "null"
-                ],
-                "format": "int64"
-              },
-              "expected_size_bytes": {
-                "type": [
-                  "integer",
-                  "null"
-                ],
-                "format": "int64"
-              },
-              "failed": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "date-time"
-              },
-              "failure_reason": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "generation_id": {
-                "$ref": "#/components/schemas/i64",
-                "description": "Generation identifier (accepted by the client as `generation`/`id`)."
-              },
-              "namespace_id": {
-                "$ref": "#/components/schemas/i64"
-              },
-              "readable_until": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "date-time"
-              },
-              "record_count": {
-                "type": "integer",
-                "format": "int64"
-              },
-              "retired": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "date-time"
-              },
-              "sealed": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "date-time"
-              },
-              "size_bytes": {
-                "type": "integer",
-                "format": "int64"
-              },
-              "source_revision": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "status": {
-                "$ref": "#/components/schemas/CacheGenerationState",
-                "description": "Lifecycle state: `staging`, `ready`, `active`, `retired`, or `failed`."
-              }
-            }
-          },
-          "message": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Optional message"
-          }
-        }
-      },
-      "ApiResponse_CacheMultiLookupResponse": {
-        "type": "object",
-        "description": "Standard API response wrapper",
-        "required": [
-          "data"
-        ],
-        "properties": {
-          "data": {
-            "type": "object",
-            "description": "Bounded multi-ID lookup response. Missing IDs are reported explicitly.",
-            "required": [
-              "generation_id",
-              "items",
-              "missing_external_ids",
-              "stale"
-            ],
-            "properties": {
-              "generation_id": {
-                "$ref": "#/components/schemas/i64"
-              },
-              "items": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/CacheEntryResponse"
-                }
-              },
-              "missing_external_ids": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "stale": {
-                "type": "boolean"
-              }
-            }
-          },
-          "message": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Optional message"
-          }
-        }
-      },
-      "ApiResponse_CacheNamespaceDeletionResponse": {
-        "type": "object",
-        "description": "Standard API response wrapper",
-        "required": [
-          "data"
-        ],
-        "properties": {
-          "data": {
-            "type": "object",
-            "description": "Tombstone/queued-cleanup status returned by namespace deletion.",
-            "required": [
-              "id",
-              "namespace",
-              "tombstoned",
-              "cleanup_pending",
-              "status"
-            ],
-            "properties": {
-              "cleanup_pending": {
-                "type": "boolean",
-                "description": "Cleanup is asynchronous; entries are reclaimed in bounded batches."
-              },
-              "id": {
-                "$ref": "#/components/schemas/i64"
-              },
-              "namespace": {
-                "type": "string"
-              },
-              "status": {
-                "type": "string"
-              },
-              "tombstoned": {
-                "type": "boolean"
-              }
-            }
-          },
-          "message": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Optional message"
-          }
-        }
-      },
-      "ApiResponse_CacheNamespaceListResponse": {
-        "type": "object",
-        "description": "Standard API response wrapper",
-        "required": [
-          "data"
-        ],
-        "properties": {
-          "data": {
-            "type": "object",
-            "description": "Wrapper for a namespace list scoped to one owner.",
-            "required": [
-              "namespaces"
-            ],
-            "properties": {
-              "namespaces": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/CacheNamespaceResponse"
-                }
-              }
-            }
-          },
-          "message": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Optional message"
-          }
-        }
-      },
-      "ApiResponse_CacheNamespaceResponse": {
-        "type": "object",
-        "description": "Standard API response wrapper",
-        "required": [
-          "data"
-        ],
-        "properties": {
-          "data": {
-            "type": "object",
-            "description": "Namespace metadata and freshness/health summary. Never includes entries.",
-            "required": [
-              "id",
-              "owner_type",
-              "owner",
-              "owner_ref",
-              "namespace",
-              "active_generation",
-              "freshness_target_seconds",
-              "max_records_per_generation",
-              "max_generation_bytes",
-              "max_retained_bytes",
-              "max_retained_generations",
-              "max_staging_generations",
-              "tombstoned",
-              "created",
-              "updated",
-              "cache_not_populated",
-              "stale",
-              "record_count",
-              "size_bytes",
-              "source_revision",
-              "last_refreshed_at"
-            ],
-            "properties": {
-              "active_generation": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/i64"
-                  }
-                ]
-              },
-              "cache_not_populated": {
-                "type": "boolean",
-                "description": "True when there is no active generation (uninitialized dataset)."
-              },
-              "created": {
-                "type": "string",
-                "format": "date-time"
-              },
-              "freshness_target_seconds": {
-                "type": "integer",
-                "format": "int64"
-              },
-              "id": {
-                "$ref": "#/components/schemas/i64"
-              },
-              "last_refreshed_at": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "date-time",
-                "description": "When the active generation was published."
-              },
-              "max_generation_bytes": {
-                "type": "integer",
-                "format": "int64"
-              },
-              "max_records_per_generation": {
-                "type": "integer",
-                "format": "int64"
-              },
-              "max_retained_bytes": {
-                "type": "integer",
-                "format": "int64"
-              },
-              "max_retained_generations": {
-                "type": "integer",
-                "format": "int32"
-              },
-              "max_staging_generations": {
-                "type": "integer",
-                "format": "int32"
-              },
-              "namespace": {
-                "type": "string"
-              },
-              "owner": {
-                "type": "string",
-                "description": "Canonical owner key (`system` or a numeric owner id as text)."
-              },
-              "owner_ref": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Owner reference for display, when known."
-              },
-              "owner_type": {
-                "$ref": "#/components/schemas/OwnerType"
-              },
-              "record_count": {
-                "type": [
-                  "integer",
-                  "null"
-                ],
-                "format": "int64",
-                "description": "Active generation record count, when populated."
-              },
-              "size_bytes": {
-                "type": [
-                  "integer",
-                  "null"
-                ],
-                "format": "int64",
-                "description": "Active generation size in bytes, when populated."
-              },
-              "source_revision": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Active generation source revision, when populated."
-              },
-              "stale": {
-                "type": "boolean",
-                "description": "True when the active generation's age exceeds the freshness target."
-              },
-              "tombstoned": {
-                "type": "boolean",
-                "description": "Whether the namespace is tombstoned and pending bounded cleanup."
-              },
-              "updated": {
-                "type": "string",
-                "format": "date-time"
-              }
-            }
-          },
-          "message": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Optional message"
-          }
-        }
-      },
-      "ApiResponse_CachePointLookupResponse": {
-        "type": "object",
-        "description": "Standard API response wrapper",
-        "required": [
-          "data"
-        ],
-        "properties": {
-          "data": {
-            "type": "object",
-            "description": "Point lookup response. `item = None` is an authorized miss.",
-            "required": [
-              "generation_id",
-              "item",
-              "stale"
-            ],
-            "properties": {
-              "generation_id": {
-                "$ref": "#/components/schemas/i64"
-              },
-              "item": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/CacheEntryResponse"
-                  }
-                ]
-              },
-              "stale": {
-                "type": "boolean"
-              }
-            }
-          },
-          "message": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Optional message"
-          }
-        }
-      },
-      "ApiResponse_CacheScanPageResponse": {
-        "type": "object",
-        "description": "Standard API response wrapper",
-        "required": [
-          "data"
-        ],
-        "properties": {
-          "data": {
-            "type": "object",
-            "description": "One generation-pinned scan page.",
-            "required": [
-              "generation_id",
-              "items",
-              "next_cursor",
-              "cursor_expires_at",
-              "record_count",
-              "stale"
-            ],
-            "properties": {
-              "cursor_expires_at": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "date-time"
-              },
-              "generation_id": {
-                "$ref": "#/components/schemas/i64"
-              },
-              "items": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/CacheEntryResponse"
-                }
-              },
-              "next_cursor": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "record_count": {
-                "type": [
-                  "integer",
-                  "null"
-                ],
-                "format": "int64"
-              },
-              "stale": {
-                "type": "boolean"
-              }
-            }
-          },
-          "message": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Optional message"
-          }
-        }
-      },
       "ApiResponse_CurrentUserResponse": {
         "type": "object",
         "description": "Standard API response wrapper",
@@ -26437,6 +25064,100 @@
           }
         }
       },
+      "ApiResponse_Vec_WorkflowCacheIterationResponse": {
+        "type": "object",
+        "description": "Standard API response wrapper",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Safe operational status for one workflow cache iteration.",
+              "required": [
+                "task_name",
+                "namespace_id",
+                "generation_id",
+                "state",
+                "scanned_count",
+                "dispatched_count",
+                "page_size",
+                "batch_size",
+                "concurrency",
+                "created",
+                "updated"
+              ],
+              "properties": {
+                "batch_size": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "completed_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "concurrency": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "created": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "dispatched_count": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "error_summary": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 1024
+                },
+                "generation_id": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "namespace_id": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "page_size": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "scanned_count": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "state": {
+                  "$ref": "#/components/schemas/WorkflowCacheIterationState"
+                },
+                "task_name": {
+                  "type": "string"
+                },
+                "updated": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional message"
+          }
+        }
+      },
       "ApiResponse_WebhookReceiverResponse": {
         "type": "object",
         "description": "Standard API response wrapper",
@@ -27204,6 +25925,120 @@
           "url"
         ]
       },
+      "ArtifactVersionByRefUploadForm": {
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "properties": {
+          "content_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "execution": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file": {
+            "type": "string",
+            "format": "binary"
+          },
+          "meta": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "retention_limit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "retention_policy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "visibility": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ArtifactVersionUploadForm": {
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "properties": {
+          "content_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file": {
+            "type": "string",
+            "format": "binary"
+          },
+          "meta": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "ArtifactVisibility": {
         "type": "string",
         "description": "Visibility level for artifacts.\n- `Public`: viewable by all authenticated users on the platform.\n- `Private`: restricted based on the artifact's `scope` and `owner` fields.\n  Full RBAC enforcement is deferred; for now the field enables filtering.",
@@ -27471,6 +26306,36 @@
           "failure",
           "denied"
         ]
+      },
+      "AuthErrorDetail": {
+        "type": "object",
+        "description": "Error details returned when authentication fails before a route handler runs.",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "AuthErrorResponse": {
+        "type": "object",
+        "description": "Authentication rejection envelope.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/AuthErrorDetail"
+          }
+        }
       },
       "AuthorizationBasis": {
         "type": "string",
@@ -27764,11 +26629,57 @@
           "value": {}
         }
       },
+      "CacheForbiddenResponse": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/AuthErrorResponse"
+          },
+          {
+            "$ref": "#/components/schemas/ErrorResponse"
+          }
+        ],
+        "description": "A cache request can be rejected either by the authentication extractor or\nby cache RBAC after authentication succeeds."
+      },
+      "CacheGenerationApiResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CacheGenerationResponse"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CacheGenerationListApiResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CacheGenerationListResponse"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "CacheGenerationListResponse": {
         "type": "object",
         "description": "Wrapper for a generation list.",
         "required": [
-          "generations"
+          "generations",
+          "next_cursor"
         ],
         "properties": {
           "generations": {
@@ -27776,6 +26687,12 @@
             "items": {
               "$ref": "#/components/schemas/CacheGenerationResponse"
             }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -27943,6 +26860,23 @@
           "failed"
         ]
       },
+      "CacheMultiLookupApiResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CacheMultiLookupResponse"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "CacheMultiLookupRequest": {
         "type": "object",
         "description": "Bounded multi-ID lookup request.",
@@ -28011,6 +26945,40 @@
           }
         }
       },
+      "CacheNamespaceApiResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CacheNamespaceResponse"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CacheNamespaceDeletionApiResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CacheNamespaceDeletionResponse"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "CacheNamespaceDeletionResponse": {
         "type": "object",
         "description": "Tombstone/queued-cleanup status returned by namespace deletion.",
@@ -28040,11 +27008,37 @@
           }
         }
       },
+      "CacheNamespaceFreshness": {
+        "type": "string",
+        "enum": [
+          "fresh",
+          "stale",
+          "unpopulated"
+        ]
+      },
+      "CacheNamespaceListApiResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CacheNamespaceListResponse"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "CacheNamespaceListResponse": {
         "type": "object",
         "description": "Wrapper for a namespace list scoped to one owner.",
         "required": [
-          "namespaces"
+          "namespaces",
+          "next_cursor"
         ],
         "properties": {
           "namespaces": {
@@ -28052,6 +27046,12 @@
             "items": {
               "$ref": "#/components/schemas/CacheNamespaceResponse"
             }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -28092,7 +27092,10 @@
               "integer",
               "null"
             ],
-            "format": "int32"
+            "format": "int32",
+            "description": "Number of published generations retained. At least two are required so\nreaders can complete traversal of the prior snapshot after promotion.",
+            "example": 2,
+            "minimum": 2
           },
           "max_staging_generations": {
             "type": [
@@ -28111,6 +27114,9 @@
           "owner_type",
           "owner",
           "owner_ref",
+          "managed",
+          "definition_ref",
+          "managing_pack_ref",
           "namespace",
           "active_generation",
           "freshness_target_seconds",
@@ -28148,6 +27154,13 @@
             "type": "string",
             "format": "date-time"
           },
+          "definition_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stable declarative component ref for a pack-managed namespace."
+          },
           "freshness_target_seconds": {
             "type": "integer",
             "format": "int64"
@@ -28162,6 +27175,17 @@
             ],
             "format": "date-time",
             "description": "When the active generation was published."
+          },
+          "managed": {
+            "type": "boolean",
+            "description": "Whether this namespace is declaratively managed by a pack definition."
+          },
+          "managing_pack_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Durable ref of the pack that manages this namespace."
           },
           "max_generation_bytes": {
             "type": "integer",
@@ -28252,6 +27276,23 @@
           },
           "owner_type": {
             "$ref": "#/components/schemas/OwnerType"
+          }
+        }
+      },
+      "CachePointLookupApiResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CachePointLookupResponse"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -28388,6 +27429,23 @@
             "format": "int32",
             "description": "Consecutive staging failures observed for the same namespace within\nthe freshness lookback before a repeated-failure alert is emitted.",
             "minimum": 0
+          }
+        }
+      },
+      "CacheScanPageApiResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CacheScanPageResponse"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -28966,7 +28024,10 @@
             "properties": {
               "namespace": {
                 "type": "string",
-                "description": "Normalized lowercase namespace, e.g. `salesforce.users`."
+                "description": "Normalized lowercase namespace, e.g. `salesforce.users`.",
+                "example": "salesforce.users",
+                "maxLength": 128,
+                "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$"
               },
               "owner_ref": {
                 "type": [
@@ -30982,15 +30043,9 @@
         "type": "object",
         "description": "Request DTO for downloading packs",
         "required": [
-          "packs",
-          "destination_dir"
+          "packs"
         ],
         "properties": {
-          "destination_dir": {
-            "type": "string",
-            "description": "Destination directory for downloaded packs",
-            "example": "/tmp/attune-packs"
-          },
           "packs": {
             "type": "array",
             "items": {
@@ -31009,26 +30064,6 @@
             ],
             "description": "Git reference (branch, tag, or commit) for git sources",
             "example": "v1.0.0"
-          },
-          "registry_url": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Pack registry URL for resolving references",
-            "example": "https://registry.attune.io/index.json"
-          },
-          "timeout": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Download timeout in seconds",
-            "example": 300,
-            "minimum": 0
-          },
-          "verify_ssl": {
-            "type": "boolean",
-            "description": "Verify SSL certificates",
-            "example": true
           }
         }
       },
@@ -31402,6 +30437,29 @@
                 "description": "Python environment"
               }
             ]
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "description": "Standard API error response",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional error code"
+          },
+          "details": {
+            "description": "Optional additional details"
+          },
+          "error": {
+            "type": "string",
+            "description": "Error message"
           }
         }
       },
@@ -32179,8 +31237,7 @@
           },
           "version": {
             "type": "string",
-            "description": "Service version",
-            "example": "0.2.1"
+            "description": "Service version"
           }
         }
       },
@@ -32541,6 +31598,11 @@
           "source"
         ],
         "properties": {
+          "force": {
+            "type": "boolean",
+            "description": "Replace an existing pack with the same ref",
+            "example": false
+          },
           "ref_spec": {
             "type": [
               "string",
@@ -33938,6 +33000,30 @@
           },
           "triggerReason": {
             "type": "string"
+          }
+        }
+      },
+      "PackUploadForm": {
+        "type": "object",
+        "required": [
+          "pack"
+        ],
+        "properties": {
+          "force": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pack": {
+            "type": "string",
+            "format": "binary"
+          },
+          "skip_tests": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -41520,6 +40606,15 @@
           "local",
           "remote",
           "container"
+        ]
+      },
+      "WorkflowCacheIterationState": {
+        "type": "string",
+        "enum": [
+          "scanning",
+          "completed",
+          "failed",
+          "cancelled"
         ]
       },
       "WorkflowResponse": {

@@ -457,6 +457,31 @@ output_map:
 
 Workflow task `timeout` is a per-child-execution override in seconds. Timeouts are terminal execution status `timeout`, can be matched with `timed_out()` transitions, and qualify for task retry when a `retry` block has attempts remaining.
 
+For a generation-pinned, lazily streamed cache dataset task, use
+[`iterate_cache`](Iterating-Data-Caches-in-Workflows) rather than `with_items`:
+
+```yaml
+- name: process_cached_users
+  action: my_pack.process_users
+  iterate_cache:
+    owner_type: pack
+    owner_ref: my_pack
+    namespace: users
+    generation: active
+    page_size: 100
+    require_fresh: false
+  batch_size: 25
+  concurrency: 4
+  permission_set_refs: [standard]
+  input:
+    users: "{{ item }}"
+    batch_number: "{{ index }}"
+```
+
+With `batch_size: 1`, `item` is one cache entry. With a larger batch size, it
+is an array of entries. See [Iterating Data Caches in Workflows](Iterating-Data-Caches-in-Workflows)
+for the entry shape, generation semantics, and cross-owner permission setup.
+
 Workflow task `action` refs are validated against the target action's `reference_visibility`. Cross-pack tasks can call only public actions or restricted actions whose `reference_allowed_pack_refs` includes the workflow action's pack.
 
 Rule `trigger_ref` values are validated against the target trigger's `reference_visibility`. Cross-pack rules can subscribe only to public triggers or restricted triggers whose `reference_allowed_pack_refs` includes the rule's pack.
@@ -725,5 +750,6 @@ parameters:
 - [Writing Sensors](Writing-Sensors)
 - [Writing and Managing Rules](Writing-and-Managing-Rules)
 - [Writing Workflows](Writing-Workflows)
+- [Iterating Data Caches in Workflows](Iterating-Data-Caches-in-Workflows)
 - [Queue Administration](Queue-Administration)
 - [Permissions and RBAC](Permissions-and-RBAC)
