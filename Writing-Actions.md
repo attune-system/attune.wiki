@@ -17,14 +17,11 @@ runner_type: shell
 entry_point: echo.sh
 parameter_delivery: stdin
 parameter_format: dotenv
-output_format: json
+output_format: text
 parameters:
   message:
     type: string
     required: true
-output:
-  echoed:
-    type: string
 ```
 
 This is the minimum deployable shape for a normal action: `ref`, `label`, `runner_type`, `entry_point`, parameter delivery/output settings, and flat schemas.
@@ -59,13 +56,7 @@ if [[ "$message_set" != true ]]; then
   exit 1
 fi
 
-# Escape the value for the JSON result with Bash parameter expansion.
-message="${message//\\/\\\\}"
-message="${message//\"/\\\"}"
-message="${message//$'\n'/\\n}"
-message="${message//$'\r'/\\r}"
-message="${message//$'\t'/\\t}"
-printf '{"echoed":"%s"}\n' "$message"
+printf '%s\n' "$message"
 ```
 
 ## Parameter contract
@@ -130,14 +121,14 @@ Ad-hoc metadata that has no pack context can reference only `public` actions. Cr
 
 ## Parameter delivery
 
-Preferred:
+Implemented delivery modes are `stdin` and `file`; implemented formats are `json`, `yaml`, and `dotenv`. For new structured actions, prefer stdin JSON:
 
 ```yaml
 parameter_delivery: stdin
-parameter_format: dotenv
+parameter_format: json
 ```
 
-DOTENV writes shell-friendly `key='value'` entries to stdin, so shell actions can parse parameters without non-standard utilities. Stdin avoids exposing values through process listings. File delivery is available for tools that require a file path via `ATTUNE_PARAMETER_FILE`. There is no environment-variable parameter delivery mode; do not put secrets in custom environment variables.
+Use another implemented combination only when the entrypoint needs it and tests cover the transport. File delivery exposes the document path through `ATTUNE_PARAMETER_FILE`. DOTENV is a limited scalar-oriented transport: nested objects are flattened to dotted keys, arrays are JSON strings, empty objects produce no entry, single quotes are shell-escaped, and arbitrary multiline values are difficult to parse safely. There is no environment-variable parameter delivery mode; do not put parameters or secrets in custom environment variables.
 
 ## Output formats
 
@@ -151,6 +142,12 @@ Set `output_format` to control result parsing:
 | `jsonl` | Parses line-delimited JSON. |
 
 Use JSON for workflow tasks so downstream transitions and templates can access fields through `result().field`.
+
+Structured parsing is currently best-effort. Invalid JSON or YAML does not fail an otherwise successful process, and JSONL silently omits malformed lines. Keep stdout to one valid semantic result, validate it in action tests, and use a real serializer for arbitrary strings or structured values rather than constructing JSON with shell substitutions.
+
+## Arbitrary command action
+
+`core.run_agent_command` executes its `command` with `/bin/sh -c`. Treat execute permission for this action as worker shell access: `command` is trusted executable code, not normal user input. Never interpolate event payloads, prompts, model output, or other untrusted values into it. Prefer a pack-local fixed wrapper that reads structured stdin, and constrain or exclude `core.run_agent_command` from broad action-execute grants.
 
 ## Queue item result contract
 
@@ -252,6 +249,7 @@ Use `standard` when the action needs to call the Attune API for resources that b
 
 - Reading/decrypting pack- or action-scoped keys instead of passing secrets directly as parameters.
 - Creating, updating, or reading artifacts for the current action or pack.
+- Reading Data Caches in the executing action/pack scope.
 - Running an AI/agent action that talks back to Attune through `attune-mcp` with only execution-scoped access.
 
 Use named permission sets only when the action intentionally needs API access beyond its own action/pack scope, such as reading another pack's artifact or key, or calling a curated set of RBAC-checked API tools for an AI agent. Keep named execution permission sets narrow and constrained; they are snapshotted onto the execution token and are the only API grants the execution token receives. If no permission refs are set, the worker omits `ATTUNE_API_TOKEN` entirely.
@@ -305,7 +303,7 @@ output:
 
 ## Emitting events and enqueueing queue items
 
-Python actions can call Attune with the [attune-sdk](https://pypi.org/project/attune-sdk/); make it available in the action runtime with `pip install attune-sdk`. Its `attune.context.client` uses the execution-scoped token and API URL; never read, print, or pass `ATTUNE_API_TOKEN` yourself.
+For Attune/OpenAPI `0.3.0`, target SDK `0.3.0` in every runtime. Python actions use the `attune-sdk` distribution (`pip install attune-sdk==0.3.0`) and `import attune`. Node.js actions use the `attune-sdk` package (`npm install attune-sdk@0.3.0`), importing action helpers from `attune-sdk` and generated API functions from `attune-sdk/api_client`. Java uses Maven coordinates `io.attune:attune-sdk:0.3.0` and `io.attune` imports. The SDK context client uses the execution-scoped token and API URL; never read, print, or pass `ATTUNE_API_TOKEN` yourself.
 
 An action needs at least one execution permission-set ref so Attune issues that token. Event creation accepts execution tokens directly, so `standard` is sufficient. Enqueueing also requires `queue_items:create` scoped to the target queue:
 
@@ -742,6 +740,8 @@ required_worker_runtimes:
   node: ">=20"
   python: "*"
 ```
+
+Ordinary native actions require an entrypoint file that exists and is executable on the target worker. Symbolic native action identifiers are platform-specific exceptions and should not be assumed portable.
 
 ## Worker placement
 

@@ -20,8 +20,11 @@ docker compose logs -f executor worker-shell sensor notifier
 ## Optional MCP service
 
 ```bash
-docker compose --profile mcp up -d mcp
+ATTUNE_MCP_HTTP_BEARER_TOKEN="$MCP_CLIENT_TOKEN" \
+  docker compose --profile mcp up -d mcp
 ```
+
+The provided Compose service publishes port `8090` on host loopback. `/mcp` requires this separate inbound bearer token. Do not publish the service beyond loopback without protected ingress and restricted network reachability.
 
 ## Agent workers
 

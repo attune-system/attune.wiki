@@ -70,6 +70,8 @@ Useful environment variables:
 | `ATTUNE_AUTH_TOKEN` | Non-interactive access token. |
 | `ATTUNE_REFRESH_TOKEN` | Non-interactive refresh token. |
 | `ATTUNE_LOGIN` / `ATTUNE_PASSWORD` | Non-interactive login for MCP/automation. |
+| `ATTUNE_MCP_HTTP_BEARER_TOKEN` | Separate bearer token required from HTTP `/mcp` clients. |
+| `ATTUNE_MCP_PUBLIC_LISTEN` | Explicitly allow a non-loopback MCP HTTP listener. |
 
 ## Global options
 
@@ -79,6 +81,10 @@ attune -j <command>      # JSON output
 attune -y <command>      # YAML output
 attune -v <command>      # verbose logging
 ```
+
+`--output ndjson` is supported only for cache entry scans; other commands use `table`, `json`, or `yaml`.
+
+For one-off profile selection, verify the target with `attune config show-profile NAME`; `config current` and `config get` inspect global config state rather than proving the `--profile` target. API commands, including `auth whoami`, use environment-token precedence: `ATTUNE_API_TOKEN`, then `ATTUNE_AUTH_TOKEN`, then the selected profile.
 
 ## Authentication
 
@@ -130,6 +136,8 @@ attune pack install https://example.com/pack.git --ref-spec v1.0.0
 
 Pack upload works from a local workstation. Pack register requires the path to be visible from the API service.
 
+Prefer `pack upload` for local content. Successful `pack register` responses include the registered pack plus test status/skipped-test information and render consistently in table, JSON, and YAML output. Use `pack install --no-registry` when a source must be treated literally without registry resolution; the CLI sends this choice to the server.
+
 ## Pack indices
 
 ```bash
@@ -158,6 +166,10 @@ attune execution rerun <id> --watch
 ```
 
 Use `--watch` where available to follow long-running executions.
+
+Single-execution watch honors its timeout/notifier options and exits nonzero when the execution finishes `failed`, `cancelled`, or `timeout`. List-mode `attune execution watch` ignores those single-execution settings and runs until interrupted.
+
+Rerun can safely reuse visible non-secret parameters. Stored execution config redacts secret destinations, so supply every secret parameter again through an appropriately protected input path. The CLI rejects a rerun while any Attune redaction marker remains and reports the parameter paths that require replacement.
 
 Use `--execution-timeout <seconds>` on `action execute`, `run`, or `execution rerun` to override the action default for that single execution. The timeout is snapshotted onto the new execution row; omitted values inherit the action's `timeout_seconds` default or the platform `default_execution_timeout_seconds`.
 
@@ -220,6 +232,8 @@ attune key delete my_token --yes
 ```
 
 Keys can store structured JSON, not just strings.
+
+By default, `key show` is metadata/digest retrieval and does not request or receive plaintext key material; encrypted values remain redacted at the API boundary. The displayed SHA-256 digest represents the key's serialized JSON value, not necessarily the raw bytes of a string. Use `--decrypt` only when plaintext is explicitly required and the caller has a matching `keys:decrypt` grant.
 
 ## Data Caches
 
@@ -284,9 +298,11 @@ attune artifact version list 1
 attune artifact version download 1 2 -o ./v2.log
 ```
 
+`artifact create` returns the new artifact ID. Capture that response and use the returned ID, rather than assuming `1`, for upload, download, delete, and version commands.
+
 ## MCP server
 
-`attune-mcp` exposes curated tools for actions, workflows, executions, queues, artifacts, events, and inquiries.
+`attune-mcp` exposes a curated, non-exhaustive surface that also includes packs, rules, execution listing and trace reports, queue metadata operations, and bounded cache lifecycle/read operations. Query `tools/list` for the installed binary's exact catalog.
 
 For local IDE, editor, and AI agent configuration, see [MCP Server Local Setup](MCP-Server-Local-Setup).
 
@@ -299,8 +315,10 @@ attune-mcp
 HTTP:
 
 ```bash
-attune-mcp --transport http --listen-addr 0.0.0.0:8090
+attune-mcp --transport http --http-bearer-token "$MCP_CLIENT_TOKEN"
 ```
+
+HTTP defaults to `127.0.0.1:8090` and requires a separate inbound bearer token for `/mcp`. Clients send `Authorization: Bearer $MCP_CLIENT_TOKEN`; this token is distinct from the profile, login, `ATTUNE_AUTH_TOKEN`, or `ATTUNE_API_TOKEN` used for outbound Attune API calls. Non-loopback listeners also require `--public-listen`; expose them only through protected ingress with authentication and restricted network reachability.
 
 Inside an Attune execution:
 

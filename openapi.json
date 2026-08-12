@@ -7721,6 +7721,16 @@
               "type": "integer",
               "format": "int64"
             }
+          },
+          {
+            "name": "include_secret_values",
+            "in": "query",
+            "description": "Include decrypted secret resolved parameter values. Requires enforcements:decrypt.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": false
           }
         ],
         "responses": {
@@ -8609,6 +8619,16 @@
               "type": "integer",
               "format": "int64"
             }
+          },
+          {
+            "name": "include_secret_values",
+            "in": "query",
+            "description": "Include decrypted secret parameter/result values. Requires executions:decrypt.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": false
           }
         ],
         "responses": {
@@ -11862,7 +11882,7 @@
                           "example": "2024-01-13T10:30:00Z"
                         },
                         "value": {
-                          "description": "The secret value (decrypted if encrypted). Can be a string, object, array, number, or boolean."
+                          "description": "The value. Encrypted values are null unless explicitly decrypted."
                         }
                       }
                     },
@@ -11897,7 +11917,7 @@
         "tags": [
           "secrets"
         ],
-        "summary": "Get a single key by reference (includes decrypted value)",
+        "summary": "Get a single key by reference. Encrypted values are redacted unless explicitly requested.",
         "operationId": "get_key",
         "parameters": [
           {
@@ -11908,11 +11928,21 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "decrypt",
+            "in": "query",
+            "description": "Explicitly decrypt an encrypted value. Requires keys:decrypt; otherwise encrypted values remain null.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": false
           }
         ],
         "responses": {
           "200": {
-            "description": "Key details with decrypted value",
+            "description": "Key details; encrypted value is null unless decrypt=true is authorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -12048,7 +12078,7 @@
                           "example": "2024-01-13T10:30:00Z"
                         },
                         "value": {
-                          "description": "The secret value (decrypted if encrypted). Can be a string, object, array, number, or boolean."
+                          "description": "The value. Encrypted values are null unless explicitly decrypted."
                         }
                       }
                     },
@@ -12239,7 +12269,7 @@
                           "example": "2024-01-13T10:30:00Z"
                         },
                         "value": {
-                          "description": "The secret value (decrypted if encrypted). Can be a string, object, array, number, or boolean."
+                          "description": "The value. Encrypted values are null unless explicitly decrypted."
                         }
                       }
                     },
@@ -17684,7 +17714,7 @@
     "/api/v1/sensors/{sensor_ref}/logs": {
       "get": {
         "tags": [
-          "crate::routes::sensor_logs"
+          "sensors"
         ],
         "summary": "List available log streams for a sensor.",
         "operationId": "list_sensor_logs",
@@ -17717,7 +17747,7 @@
     "/api/v1/sensors/{sensor_ref}/logs/{stream}": {
       "get": {
         "tags": [
-          "crate::routes::sensor_logs"
+          "sensors"
         ],
         "summary": "Download a specific sensor log stream.",
         "description": "Resolves the sensor ref + stream to a log file on disk and serves\nthe content as plain text.",
@@ -22825,7 +22855,10 @@
                 "description": "Event ID"
               },
               "payload": {
-                "type": "object",
+                "type": [
+                  "object",
+                  "null"
+                ],
                 "description": "Event payload data"
               },
               "rule": {
@@ -23472,7 +23505,7 @@
                 "example": "2024-01-13T10:30:00Z"
               },
               "value": {
-                "description": "The secret value (decrypted if encrypted). Can be a string, object, array, number, or boolean."
+                "description": "The value. Encrypted values are null unless explicitly decrypted."
               }
             }
           },
@@ -28136,11 +28169,17 @@
         ],
         "properties": {
           "config": {
-            "type": "object",
+            "type": [
+              "object",
+              "null"
+            ],
             "description": "Event configuration"
           },
           "payload": {
-            "type": "object",
+            "type": [
+              "object",
+              "null"
+            ],
             "description": "Event payload data"
           },
           "trace_tag": {
@@ -30492,7 +30531,10 @@
             "description": "Event ID"
           },
           "payload": {
-            "type": "object",
+            "type": [
+              "object",
+              "null"
+            ],
             "description": "Event payload data"
           },
           "rule": {
@@ -30566,6 +30608,7 @@
           "id",
           "trigger_ref",
           "has_payload",
+          "payload",
           "created"
         ],
         "properties": {
@@ -30583,6 +30626,13 @@
           "id": {
             "$ref": "#/components/schemas/i64",
             "description": "Event ID"
+          },
+          "payload": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Event payload data, when present"
           },
           "rule": {
             "oneOf": [
@@ -31603,6 +31653,11 @@
             "description": "Replace an existing pack with the same ref",
             "example": false
           },
+          "no_registry": {
+            "type": "boolean",
+            "description": "Treat the source as explicit and do not resolve it through pack registries",
+            "example": false
+          },
           "ref_spec": {
             "type": [
               "string",
@@ -31960,7 +32015,7 @@
             "example": "2024-01-13T10:30:00Z"
           },
           "value": {
-            "description": "The secret value (decrypted if encrypted). Can be a string, object, array, number, or boolean."
+            "description": "The value. Encrypted values are null unless explicitly decrypted."
           }
         }
       },
@@ -33708,6 +33763,7 @@
                 "id",
                 "trigger_ref",
                 "has_payload",
+                "payload",
                 "created"
               ],
               "properties": {
@@ -33725,6 +33781,13 @@
                 "id": {
                   "$ref": "#/components/schemas/i64",
                   "description": "Event ID"
+                },
+                "payload": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "Event payload data, when present"
                 },
                 "rule": {
                   "oneOf": [
@@ -37038,9 +37101,7 @@
           "label",
           "version",
           "pack_ref",
-          "definition",
-          "param_schema",
-          "out_schema"
+          "definition"
         ],
         "properties": {
           "definition": {
@@ -37094,7 +37155,10 @@
             "description": "Parameter schema (flat format with inline required/secret)"
           },
           "reference_allowed_pack_refs": {
-            "type": "array",
+            "type": [
+              "array",
+              "null"
+            ],
             "items": {
               "type": "string"
             },
@@ -37102,8 +37166,7 @@
             "example": [
               "incident_response",
               "deployments"
-            ],
-            "default": []
+            ]
           },
           "reference_visibility": {
             "oneOf": [

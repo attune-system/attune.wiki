@@ -93,6 +93,8 @@ log_retention_policy: versions
 log_retention_limit: 4
 ```
 
+Persisted sensor `config` is not a general runtime parameter channel in affected versions and is not injected into the child process. Put per-rule settings in `trigger_params`, or read required shared values from an explicitly authorized source. Do not place secrets in plain environment variables.
+
 Native sensors can use compiled binaries. Python/Node/shell sensors use runtime definitions and runtime environments like actions.
 
 Sensors may also declare placement constraints so they only run on suitable sensor workers:
@@ -112,6 +114,8 @@ worker_affinity:
 ```
 
 Sensor workers advertise matching labels and taints through `sensor.labels` and `sensor.taints` configuration.
+
+`worker_selector`, required affinity, anti-affinity, and tolerations constrain eligibility. Preferred affinity is currently stored but is not used to score sensor placement, so do not rely on it to choose among eligible sensor workers.
 
 Multi-trigger native sensor example:
 
@@ -154,19 +158,44 @@ Events should be small, structured, and sufficient for rule/action parameter ren
 
 Store large external payloads in artifacts or external storage and include a pointer.
 
+Direct event creation validates payloads against the trigger's flat `output` schema and accepts only sensor or execution tokens; access, refresh, and worker tokens are rejected. For per-rule emission, set `trigger_instance_id` to `rule_<positive-numeric-id>`. Attune resolves that rule and fails closed if the identifier is malformed, the rule does not exist, or it belongs to another trigger. Omit `trigger_instance_id` only when broadcast matching across the trigger's eligible rules is intentional.
+
 ## Authentication
 
 Sensors should use configured service credentials or pack-scoped keys. Do not hardcode API keys in sensor code or YAML.
 
 Sensor-generated events use sensor-specific auth/event-emission paths rather than a user's interactive token.
 
+## SDK behavior
+
+For Attune/OpenAPI `0.3.0`, target SDK `0.3.0` in every runtime.
+
+| Runtime | Package and imports | Current managed-sensor behavior |
+| --- | --- | --- |
+| Python | `pip install "attune-sdk[sensor]==0.3.0"`; `import attune` | Numeric rule targeting is the default when `rule=` is supplied; `target_rule=False` broadcasts explicitly. Supports notifier WebSocket lifecycle updates. |
+| Node.js | `npm install attune-sdk@0.3.0`; import from `attune-sdk` | Numeric rule targeting is the default when `{ rule }` is supplied; `targetRule: false` broadcasts explicitly. Supports notifier WebSocket lifecycle updates. |
+| Java | Maven `io.attune:attune-sdk:0.3.0`; imports under `io.attune` | Numeric rule targeting is the default when `.rule(rule)` is supplied; `.targetRule(false)` broadcasts explicitly. Notifier WebSocket lifecycle is not supported. |
+
+Python and JavaScript notifier clients use `ATTUNE_SENSOR_TRIGGER_TYPES` to subscribe to every trigger declared by the sensor, including trigger refs with no active rule in the startup snapshot. Pin and test the selected SDK revision or package release; the synchronized working-tree behavior may be newer than a published package.
+
+Verification snapshot (2026-08-11): Python is based on `93814eacffad22207768b2ab9368865a1b1008a1` plus uncommitted remediation and a regenerated client; all 91 tests and the sdist/wheel builds pass. JavaScript is based on `15773a5a3767213f5d1ac005219174d5e06f4681` plus uncommitted remediation and a regenerated client; all 61 tests, lint, build, package smoke, generated-client freshness, and npm audit checks pass. The Java working tree is based on `02755db2d62683bfff0c5ca19427d4a4f5a596ba` plus uncommitted remediation and has 31 passing tests, but still has no notifier WebSocket lifecycle support. These working trees are package-version aligned to SDK `0.3.0` for Attune/OpenAPI `0.3.0`; the base commits remain the verification anchors and do not contain the uncommitted remediation. Attune API-environment E2E checks remain a separate gate.
+
 ## Live rule updates (WebSocket, not AMQP)
 
 Managed sensor processes receive live rule lifecycle updates from `attune-notifier` over an authenticated WebSocket stream, not a direct AMQP/RabbitMQ connection.
 
 - Use `ATTUNE_NOTIFIER_WS_URL` (for example, `ws://localhost:8081/ws`).
-- Subscribe to the sensor's trigger refs and handle `rule.created`, `rule.enabled`, `rule.disabled`, and `rule.deleted` updates.
+- `ATTUNE_ALLOW_INSECURE_NOTIFIER_WS` controls whether insecure notifier WebSocket URLs are allowed; keep it false outside explicitly trusted development networks.
+- Subscribe to the sensor's trigger refs and handle `rule.created`, `rule.enabled`, `rule.updated`, `rule.disabled`, and `rule.deleted` updates.
 - Reconnect with backoff on disconnect and treat duplicate lifecycle messages idempotently.
+
+`ATTUNE_SENSOR_TRIGGERS` is a startup snapshot. `ATTUNE_SENSOR_TRIGGER_TYPES` is the complete declared trigger-ref list used to build notifier subscriptions. Ordinary rule changes do not restart a still-needed process, so compatible sensors must consume notifier lifecycle updates in process. Confirm that the exact SDK version used implements this WebSocket lifecycle contract; otherwise rule state can remain stale until a process restart.
+
+## Process environment
+
+Managed processes receive `ATTUNE_API_URL`, `ATTUNE_API_TOKEN`, `ATTUNE_SENSOR_ID`, `ATTUNE_SENSOR_REF`, `ATTUNE_PACK_REF`, `ATTUNE_SENSOR_TRIGGER_TYPES`, `ATTUNE_SENSOR_TRIGGERS`, `ATTUNE_ARTIFACTS_DIR`, `ATTUNE_LOG_LEVEL`, `ATTUNE_LOG_FORMAT`, `ATTUNE_NOTIFIER_WS_URL`, and `ATTUNE_ALLOW_INSECURE_NOTIFIER_WS`, plus legacy MQ connection values. Treat all tokens and rule configuration as sensitive and never log the environment wholesale.
+
+Persisted sensor `config` is not injected into the child process. SDK `config` views include only explicitly supplied `ATTUNE_SENSOR_CONFIG_*` variables; use rule trigger parameters for per-rule runtime settings. The standard sensor manager rotates its sensor token by renewing it and performing a controlled process restart. SDK support for re-reading a token or token-state file applies only when a custom runtime actually updates that source; a parent process cannot rotate a running child's environment in place.
 
 ## Rules consume sensor events
 
@@ -187,7 +216,7 @@ Sensors should:
 - Start cleanly when the sensor service starts.
 - Handle transient external failures with backoff.
 - Include stable source identifiers in payloads when possible so rules/actions can be idempotent.
-- Log enough context to debug failed polling. Sensor stdout/stderr are written to rotating file-backed artifact versions and can be tailed from the sensor detail page.
+- Log enough context to debug failed polling. Sensor stdout/stderr are written to rotating file-backed artifact versions and can be tailed from the sensor detail page; lines are not forwarded one-by-one into service tracing logs.
 - Shut down cleanly on service termination.
 - Avoid blocking unrelated sensors.
 
@@ -207,6 +236,10 @@ Sensor processes receive `ATTUNE_ARTIFACTS_DIR`. In standalone/API-transport mod
 ## Runtime detection and workers
 
 Sensor runtime assignment uses `runner_type`, defaulting to native when omitted. Runtime names are normalized, so aliases such as `node`, `nodejs`, and `node.js` resolve consistently.
+
+## Author-facing metadata limitations
+
+Current pack loaders ignore several descriptive fields rather than persisting them: applicable trigger/sensor `type`, `tags`, `examples`, `meta`, and `poll_interval`. Keep them only as source documentation and do not depend on them for scheduling, filtering, API responses, or runtime behavior. The sensor process owns its polling interval.
 
 ## Troubleshooting
 

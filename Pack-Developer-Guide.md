@@ -32,6 +32,13 @@ my_pack/
     operations.yaml
   queues/
     item_queue.yaml
+  policies/
+    concurrency.yaml
+  rules/
+    on_item_detected.yaml
+  caches/
+    items.yaml
+  workflows/               # Legacy/standalone workflows only
   tests/
 ```
 
@@ -42,6 +49,7 @@ Runtime-specific pack layout expectations:
 | Python | Put `.py` action/sensor entrypoints under `actions/` or `sensors/`. Put shared modules under pack-root `lib/` when you want them importable by actions/sensors. | Workers create a virtualenv under `runtime_envs_dir`; if pack-root `requirements.txt` exists, they install it with pip. `PYTHONPATH` is prepended with `{pack_dir}/lib`. |
 | Node.js | Put `.js` action/sensor entrypoints under `actions/` or `sensors/`. Keep package metadata at pack root. | If pack-root `package.json` exists, workers copy it into the external Node environment and run `npm install --prefix {env_dir}`. `NODE_PATH` points at `{env_dir}/node_modules`. |
 | Shell | Put `.sh` action entrypoints under `actions/`; write scripts for `/bin/bash`. Execute bits are useful for manual testing, but the worker invokes the script through the shell runtime. | The shell runtime does not create a pack dependency environment. If a shell action needs Python, Node.js, or another runtime available on the same worker, declare `required_worker_runtimes` on the action. |
+| Native | Put the compiled action/sensor entrypoint in its component directory. | Ordinary native entrypoints must exist, be executable, and match the worker architecture; symbolic identifiers are platform-specific exceptions. |
 
 Dependency manifests are pack-level, not per-action. Runtime environments are created outside the pack directory so installed dependencies do not modify read-only pack files.
 
@@ -50,7 +58,7 @@ Dependency manifests are pack-level, not per-action. Runtime environments are cr
 Attune loads pack components in dependency order:
 
 ```text
-permission sets -> runtimes -> triggers -> actions and workflow definitions -> dashboards -> work queues -> rules -> sensors
+permission sets -> runtimes -> triggers -> actions and action-linked workflows -> dashboards -> work queues -> policies -> rules -> sensors -> cache namespaces -> cleanup
 ```
 
 This allows actions to reference runtimes, queues to reference actions, rules to reference triggers/actions, and sensors to emit known trigger refs.
@@ -70,8 +78,10 @@ The pack loader deploys these metadata files from an installed pack:
 | Workflow graphs | `actions/workflows/*.workflow.yaml` | Graph-only workflow definitions referenced by action YAML through `workflow_file`. |
 | Dashboards | `dashboards/*.yaml` | Pack-managed dashboard metadata/spec (`filters`, `data_sources`, `cards`, and breakpoint layout). |
 | Work queues | `queues/*.yaml` | Pack-owned queue definitions, item schema, dispatch action, parameter templates, and dispatch tuning. |
+| Policies | `policies/*.yaml` | Pack-owned execution policy definitions. |
 | Rules | `rules/*.yaml` | Pack-owned trigger-to-action mappings, conditions, trigger parameters, and action parameter templates. |
 | Sensors | `sensors/*.yaml` | Sensor metadata, runtime selection, config schema, and emitted trigger refs. |
+| Cache namespaces | `caches/*.yaml` | Pack-managed Data Cache namespace policies loaded after action and sensor owners exist. |
 
 Pack-loaded rules are declarative and non-ad-hoc. API/UI-created rules remain ad-hoc and are preserved separately. Keys, identities, role assignments, and pack configuration values are environment data; document them in the pack README or install guide rather than committing secrets or environment-specific assignments to the pack.
 
@@ -213,6 +223,10 @@ Use lowercase stable refs. Changing refs breaks action, workflow, key, artifact,
 
 `conf_schema` uses the same flat schema format as action parameters and trigger payloads. Put non-secret defaults in `config`; create keys separately for credentials.
 
+Use canonical `label`, `conf_schema`, `meta`, and `tags`. The shared checker/registration normalization accepts legacy `name`, `config_schema`, `metadata`, and `keywords` only as fallbacks when the corresponding canonical field is absent. If both forms are present, the canonical value takes precedence and differing values produce a conflict diagnostic. Mirrored field pairs are not required.
+
+`runtime_deps` is useful inventory metadata, but affected versions do not use it as a complete install preflight. Independently verify required runtimes and versions on target workers; action `required_worker_runtimes`, entrypoint checks, and smoke executions remain the execution gate.
+
 ## Configuration and secrets
 
 Pack config is for non-secret settings. Keys are for sensitive values.
@@ -286,7 +300,7 @@ actions/deploy.yaml
 actions/workflows/deploy.workflow.yaml
 ```
 
-The action YAML owns action metadata. The workflow YAML owns only the graph: `version`, `vars`, `tasks`, and `output_map`.
+The action YAML owns action metadata. The workflow YAML owns only the graph: `version`, `vars`, `tasks`, `output_map`, and `cancellation_policy`.
 
 See [Writing Workflows](Writing-Workflows).
 
@@ -310,6 +324,7 @@ Pack-owned queues live under `queues/*.yaml`. They can validate item payloads, s
 - Pack config avoids secrets.
 - Tests or example executions cover common paths.
 - README explains install, config, and key creation.
+- Removed components were reconciled. Cleanup tracks the component classes reported by the loader; removed standalone workflow definitions may require explicit cleanup on affected versions.
 
 ## Related
 

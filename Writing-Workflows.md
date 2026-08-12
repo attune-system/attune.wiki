@@ -58,7 +58,7 @@ Do not duplicate action metadata inside the graph file.
 The deployable workflow pair is:
 
 1. `actions/<name>.yaml`: action-level metadata (`ref`, `label`, `parameters`, `output`, `tags`, `workflow_file`).
-2. `actions/workflows/<name>.workflow.yaml`: graph-only metadata (`version`, `vars`, `tasks`, `output_map`).
+2. `actions/workflows/<name>.workflow.yaml`: graph-only metadata (`version`, `vars`, `tasks`, `output_map`, `cancellation_policy`).
 
 Multiple action YAML files may reference the same workflow graph when they need different labels, parameter schemas, defaults, or token access policies.
 
@@ -73,7 +73,7 @@ Canonical task fields:
 | `name` | Required unique task name within the workflow. Transition targets and `task.<name>` lookups use this value. |
 | `action` | Action ref to execute, such as `core.echo` or `my_pack.deploy`. Workflow actions are actions too, so this can target another workflow action. |
 | `input` | Flat JSON/YAML object passed as the child execution config. Values can use templates and pure `{{ ... }}` expressions preserve JSON types. |
-| `permission_set_refs` | Optional execution-token permission refs for this child execution. Use a string, array of strings, or template resolving to either. Omit it to use the target action defaults; use `standard` for action/pack-scoped key and artifact access. The singular alias `permission_set_ref` is also accepted. |
+| `permission_set_refs` | Optional execution-token permission refs for this child execution. Use a string, array of strings, or template resolving to either. Omit it to use the target action defaults; explicit null/empty disables token issuance. `standard` grants scoped key, artifact, and cache reads for the child and containing workflow action/pack. The singular alias `permission_set_ref` is also accepted. |
 | `next` | Ordered transition list evaluated when the task reaches a terminal result. Each transition can include `when`, `publish`, and `do`. |
 | `retry` | Retry policy for failed or timed-out child executions. Contains `count`, `delay`, `backoff`, optional `max_delay`, and optional `on_error`. `on_error` is parsed and preserved, but the current scheduler retries based on failed/timeout status and remaining retry count rather than evaluating `on_error`. |
 | `timeout` | Maximum runtime in seconds for the child execution. Must be positive when set. Timeout transitions can use `timed_out()`. |
@@ -99,7 +99,7 @@ Use Orquesta-style `next` transitions:
 
 ```yaml
 next:
-  - when: "{{ result().code == 200 }}"
+  - when: "{{ succeeded() and result().code == 200 }}"
     publish:
       - deployment_id: "{{ result().deployment_id }}"
     do:
@@ -111,7 +111,9 @@ next:
 
 Omitting `when` makes the transition unconditional.
 
-Status helpers in `when` are classified by name. A condition containing `succeeded()`, `failed()`, or `timed_out()` is treated as that status transition, so avoid combining those helpers with extra predicates. For full custom evaluation, write the predicate without the status helper, such as `{{ result().code == 200 }}`.
+The complete `when` expression is evaluated. Status helpers can be combined with result predicates, for example `{{ succeeded() and result().code == 200 }}`; every term must match.
+
+Transitions are all-match, not first-match: every matching transition can publish and schedule its targets, regardless of list order. Make predicates mutually exclusive and avoid an unconditional transition alongside another branch unless both paths should run.
 
 ## Expression namespaces
 
@@ -121,7 +123,7 @@ Use canonical namespaces:
 | --- | --- | --- |
 | `parameters` | `{{ parameters.service }}` | Immutable workflow input parameters from the parent workflow action execution. Defaults from the workflow action parameter schema are applied before task rendering. |
 | `workflow` | `{{ workflow.deployment_id }}` | Mutable workflow-scoped variables. Initial values come from the graph file's `vars`; transition `publish` directives update this namespace and persist values to the workflow execution record. |
-| `task` | `{{ task.start.id }}` | Completed task results keyed by task name. `task.start` is the raw `execution.result` JSON for the completed `start` task. Nested properties are whatever that action returned, for example `task.fetch.data.items` if the `fetch` action result contains `{ "data": { "items": [...] } }`. |
+| `task` | `{{ task.start.id }}` | Completed task results keyed by task name. Structured action data is available under `task.fetch.data.items` and is also flattened as `task.fetch.items` when it does not collide with metadata. Do not add an extra `.result` segment. |
 | `config` | `{{ config.base_url }}` | Read-only pack configuration namespace supported by the renderer. In the current workflow scheduler this namespace is not populated and resolves to `null`; when a renderer provides pack config, use normal object access such as `config.api.url` or bracket access for unusual key names. |
 | `keystore` | `{{ keystore.api_token }}` | Read-only decrypted key namespace supported by the renderer. In the current workflow scheduler this namespace is not populated and resolves to `null`; when a renderer provides key values, structured keys preserve JSON type and can be accessed with paths such as `keystore.db.password`. |
 | `item` | `{{ item.name }}` | Current element for a `with_items` child or the current cache entry/batch for an `iterate_cache` child. |
@@ -130,7 +132,7 @@ Use canonical namespaces:
 
 Aliases such as `vars`, `variables`, and `tasks` exist for compatibility, but new workflows should use canonical names.
 
-`result()` is the raw result JSON for the task whose transition is currently being evaluated. Use `result().field` for the just-completed task and `task.<task_name>.field` for a previously completed named task.
+`result()` is the normalized result for the task whose transition is currently being evaluated. Parsed structured output remains under `result().data`; non-conflicting fields in `data` are also exposed as top-level aliases. Use `result().summary` or `result().data.summary`, and `task.<task_name>.summary` or `task.<task_name>.data.summary` for a prior task. Metadata fields win if names collide.
 
 ## Template operators
 
@@ -212,10 +214,22 @@ tasks:
 
 Arrays create one child execution row per element. Non-array values are wrapped as a single item. All child execution rows are created up front. Only `concurrency` items are published initially; the executor publishes more as running items finish.
 
+An empty array completes the `with_items` task successfully with `{"succeeded": true, "items": []}` and evaluates its successor transitions without creating child executions.
+
 When `batch_size` is greater than `1`, consecutive values are supplied as an
 array in `item`; `index` is the batch number. For large persisted datasets, use
 [Iterating Data Caches in Workflows](Iterating-Data-Caches-in-Workflows) rather
 than first materializing a cache into workflow context.
+
+## Cancellation policy
+
+Set graph-level `cancellation_policy` to `allow_finish` (default) to stop pending dispatch while allowing running children to finish, or `cancel_running` to cancel running and pending children. Visual-builder/API save and load paths preserve either value.
+
+## Failure handling and terminal results
+
+Taking a failure or timeout transition handles the source task failure: the workflow can still complete successfully if the handler path succeeds. Initialize every variable used by `output_map`, publish a documented value on every terminal path, and explicitly fail a terminal handler when the parent workflow must remain failed. A rollback or notification task that exits successfully does not by itself preserve the original failed status.
+
+Ordinary workflow children, inherited action defaults, and native cache iteration enforce the same delegation rule: every named child permission ref must be present in the parent execution's delegated refs. An undelegated ref fails the task. `standard` remains a reserved scoped ref, and explicit null/empty refs disable child token issuance.
 
 ## Retries and timeouts
 
@@ -253,20 +267,25 @@ Retries create new child executions preserving workflow lineage, original execut
 
 Use `core.ask` for human-in-the-loop steps. The scheduler creates an inquiry and pauses that child execution until the assignee responds or the inquiry times out.
 
-Transition on response:
+Transition on response with complementary approval and rejection predicates. Keep action failure and timeout separate:
 
 ```yaml
 next:
-  - when: "{{ result().response.approved == true }}"
+  - when: "{{ succeeded() and result().response.approved == true }}"
     do:
       - continue
+  - when: "{{ succeeded() and result().response.approved != true }}"
+    do:
+      - rejected
   - when: "{{ failed() }}"
     do:
-      - stop
+      - approval_failed
   - when: "{{ timed_out() }}"
     do:
-      - stop
+      - approval_timed_out
 ```
+
+Because transitions are all-match, the two successful response predicates are deliberately mutually exclusive. Neither can overlap the separate failure or timeout branches.
 
 ## Related
 

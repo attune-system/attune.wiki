@@ -47,10 +47,11 @@ cargo run -p attune-cli -- action list --pack core
 The MCP HTTP service is optional:
 
 ```bash
-docker compose --profile mcp up -d mcp
+ATTUNE_MCP_HTTP_BEARER_TOKEN="$MCP_CLIENT_TOKEN" \
+  docker compose --profile mcp up -d mcp
 ```
 
-It serves MCP over HTTP on port `8090` and can also run over stdio through the `attune-mcp` binary.
+It serves authenticated MCP over HTTP on host-loopback port `8090` and can also run over stdio through the `attune-mcp` binary. The inbound MCP token is separate from Attune API credentials; non-loopback deployment requires explicit public-listen opt-in plus protected ingress and network controls.
 
 For local IDE, editor, and AI agent setup, see [MCP Server Local Setup](MCP-Server-Local-Setup).
 

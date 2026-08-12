@@ -26,6 +26,15 @@ With Docker Compose, packs are mounted into services through volumes rather than
 | Workflow tests | Transitions, publish values, retries, with_items, inquiries, and output maps. |
 | Install tests | Upload/install/register path works in Docker or staging. |
 
+`attune pack check PATH` is the primary read-only structural gate, not a registrar-equivalent simulation. It uses the same canonical-first manifest normalization as registration, including legacy fallback and conflict diagnostics. Follow it with `attune pack test PATH` and, when permitted, an upload or API-visible register smoke test. The checker may not validate testing configuration, every enum-valued action field, registrar persistence behavior, or runtime availability.
+
+```bash
+attune --output json pack check ./packs/my_pack
+attune pack test ./packs/my_pack --detailed
+```
+
+Configure at least one implemented test runner (`script`, `unittest`, or `pytest`) with `result_format: simple`; do not enable testing with an empty runner map. Failed pack tests exit nonzero in table, JSON, and YAML output modes, while still rendering the selected output format.
+
 ## Pack upload
 
 Use upload for local pack release testing:
@@ -57,6 +66,7 @@ For registry/index publishing, provide enough metadata for admins to decide whet
 - All YAML examples reflect flat schemas.
 - Required keys and config documented.
 - Runtime dependencies are declared.
+- Required runtimes are checked independently; `runtime_deps` metadata alone is not install preflight on affected versions.
 - Workflow files are graph-only.
 - Action default permission refs reviewed.
 - Tests run in a Docker-like environment.

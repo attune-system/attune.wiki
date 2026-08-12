@@ -50,6 +50,8 @@ permission_set_refs: "{{ workflow.agent_permission_sets }}"
 
 Allowed shapes are a string ref, an array of string refs, null/empty for no refs, or omitted to inherit action defaults.
 
+Named child refs are delegation, not an escalation mechanism. Ordinary task dispatch, inherited action defaults, and native cache iteration all require named child refs to be a subset of the parent execution's delegated refs. An undelegated ref fails the workflow task instead of granting additional authority. The reserved `standard` ref retains its scoped behavior and does not need a database permission-set row.
+
 ## What `standard` includes in workflow children
 
 For workflow task executions, `standard` includes:
@@ -58,6 +60,8 @@ For workflow task executions, `standard` includes:
 - The containing workflow action's action/pack scope.
 
 This allows a workflow in one pack to pass its own pack-scoped keys/artifacts to a helper action in another pack without granting broad access.
+
+The reserved scope also permits read-only Data Cache access for the signed child and containing workflow action/pack scopes. It does not grant arbitrary cross-pack cache, key, or artifact access.
 
 ## Cross-pack artifacts
 

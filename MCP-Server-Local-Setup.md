@@ -60,18 +60,21 @@ The default local API URL is `http://localhost:8080`. Override it with `--api-ur
 
 ## What MCP Exposes
 
-`attune-mcp` currently exposes tools for:
+`attune-mcp` exposes a curated, version-dependent tool surface. The following catalog is representative, not exhaustive; use `tools/list` against the running binary for the authoritative list.
 
 | Area | Tools |
 | --- | --- |
 | Actions | List, search, get, and execute actions. |
 | Workflows | List and get workflows. |
 | Executions | List, get, and cancel executions. |
+| Trace reports | Get an execution trace report. |
+| Rules | Get rules and update supported rule metadata. |
 | Work queues | List queues, get queue definitions, and enqueue queue items. |
 | Artifacts | List and get artifacts. |
 | Events | List and get recorded events. |
 | Inquiries | List inquiries and submit inquiry responses. |
 | Packs | List packs, get pack metadata, update pack config, and list actions in a pack. |
+| Data caches | Manage namespaces and refreshes, and perform bounded entry and generation reads. |
 
 Direct event creation is intentionally not exposed through MCP.
 
@@ -393,11 +396,15 @@ If you also provide `ATTUNE_REFRESH_TOKEN`, the client can refresh expired acces
 }
 ```
 
+On affected versions, startup login does not initially replace an existing token in the selected profile. Use a dedicated token-free profile or an explicit token when deterministic credential selection matters, and verify the resulting identity before exposing tools.
+
 Prefer saved profiles or a client-managed secret store for normal workstation use. Environment variables can be visible to local process inspection tools and may be captured by editor diagnostics.
 
 ## HTTP Mode
 
 HTTP mode is useful for service deployment, containers, or custom harnesses that can speak MCP-style JSON-RPC over HTTP.
+
+**Security boundary:** HTTP `/mcp` requires an inbound bearer token configured with `--http-bearer-token` or `ATTUNE_MCP_HTTP_BEARER_TOKEN`. This token is separate from the profile, login, `ATTUNE_AUTH_TOKEN`, or `ATTUNE_API_TOKEN` used as outbound Attune API authority. HTTP defaults to loopback; a non-loopback address is rejected unless `--public-listen` is also set. Put every non-loopback deployment behind protected ingress and restricted network reachability. `GET /health` intentionally remains unauthenticated for service probes.
 
 Run the binary directly:
 
@@ -405,7 +412,7 @@ Run the binary directly:
 ATTUNE_API_URL=http://localhost:8080 \
 ATTUNE_LOGIN=test@attune.local \
 ATTUNE_PASSWORD='TestPass123!' \
-attune-mcp --transport http --listen-addr 127.0.0.1:8090
+attune-mcp --transport http --http-bearer-token "$MCP_CLIENT_TOKEN"
 ```
 
 Verify the service:
@@ -424,18 +431,27 @@ Example tools-list request:
 
 ```bash
 curl -s http://localhost:8090/mcp \
+  -H "Authorization: Bearer $MCP_CLIENT_TOKEN" \
   -H 'content-type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-For local-only use, bind to `127.0.0.1`. Binding to `0.0.0.0` exposes the MCP endpoint to the network interfaces of the host or container.
+The default listener is `127.0.0.1:8090`. Remote or container listeners require both the inbound bearer token and an explicit opt-in:
+
+```bash
+attune-mcp --transport http --listen-addr 0.0.0.0:8090 \
+  --public-listen --http-bearer-token "$MCP_CLIENT_TOKEN"
+```
+
+Do not publish that listener directly. Use protected ingress with authentication and network controls. Treat public `/health` exposure as a separate proxy/network policy decision.
 
 ## Docker Compose MCP Service
 
 Docker Compose includes an optional MCP HTTP service profile:
 
 ```bash
-docker compose --profile mcp up -d mcp
+ATTUNE_MCP_HTTP_BEARER_TOKEN="$MCP_CLIENT_TOKEN" \
+  docker compose --profile mcp up -d mcp
 curl http://localhost:8090/health
 ```
 
@@ -445,7 +461,11 @@ The service uses:
 ATTUNE_API_URL=http://api:8080
 ATTUNE_MCP_TRANSPORT=http
 ATTUNE_MCP_LISTEN_ADDR=0.0.0.0:8090
+ATTUNE_MCP_PUBLIC_LISTEN=true
+ATTUNE_MCP_HTTP_BEARER_TOKEN=<separate-inbound-token>
 ```
+
+Set `ATTUNE_MCP_HTTP_BEARER_TOKEN` before starting the Compose profile. The container listener uses the required public-listen opt-in and is published only on host loopback by the provided configuration. Any deployment that publishes it beyond loopback still requires protected ingress and network controls.
 
 Default credentials come from:
 
@@ -459,6 +479,7 @@ Override them in your shell or `.env` before starting the profile:
 ```bash
 ATTUNE_MCP_LOGIN=operator@example.com \
 ATTUNE_MCP_PASSWORD='replace-me' \
+ATTUNE_MCP_HTTP_BEARER_TOKEN="$MCP_CLIENT_TOKEN" \
 docker compose --profile mcp up -d mcp
 ```
 
@@ -482,7 +503,7 @@ Executions receive `ATTUNE_API_TOKEN` only when their snapped `permission_set_re
 - Avoid using an admin identity for day-to-day local agent work unless the task requires admin access.
 - Do not paste access tokens into prompts or commit MCP client configuration files containing secrets.
 - Prefer stdio for local editor integrations because it does not open a listening port.
-- Use HTTP only on trusted networks, and bind to `127.0.0.1` unless remote access is intentional.
+- HTTP `/mcp` requires its separate inbound bearer token. Keep the default loopback listener; non-loopback exposure additionally requires explicit public-listen opt-in, protected ingress, and restricted network reachability.
 
 ## Troubleshooting
 
@@ -492,6 +513,7 @@ Executions receive `ATTUNE_API_TOKEN` only when their snapped `permission_set_re
 | API calls fail with connection errors | Confirm `curl http://localhost:8080/health` succeeds and set `ATTUNE_API_URL` if the API is elsewhere. |
 | Tool calls return `401` | Re-run `attune auth login`, provide a valid `ATTUNE_AUTH_TOKEN`, or include `ATTUNE_REFRESH_TOKEN`. |
 | Tool calls return `403` | The authenticated identity lacks the required Attune permission. Grant narrower RBAC permissions rather than switching to admin by default. |
+| HTTP `/mcp` returns `401` | Send `Authorization: Bearer <token>` matching `--http-bearer-token` or `ATTUNE_MCP_HTTP_BEARER_TOKEN`; do not use the outbound Attune API token. |
 | HTTP client works but editor stdio does not | Confirm the editor is configured with `command` and `args`, not the HTTP URL. |
 | Stdio client hangs during startup | Run `attune-mcp --verbose` from the same environment and inspect stderr for API URL or auth errors. |
 

@@ -177,7 +177,7 @@ curl -H "X-Agent-Token: $BOOTSTRAP_TOKEN" \
 chmod +x /opt/attune/agent/attune-sensor-agent
 ```
 
-Managed sensor processes receive live rule lifecycle updates over the notifier WebSocket endpoint (`ATTUNE_NOTIFIER_WS_URL`), not through a direct AMQP subscription in sensor code. Keep RabbitMQ connectivity for Attune service-to-service coordination, but implement sensor lifecycle listeners against WebSocket updates (`rule.created`, `rule.enabled`, `rule.disabled`, `rule.deleted`).
+Managed sensor processes receive live rule lifecycle updates over the notifier WebSocket endpoint (`ATTUNE_NOTIFIER_WS_URL`), not through a direct AMQP subscription in sensor code. `ATTUNE_SENSOR_TRIGGER_TYPES` contains the complete JSON list of trigger refs used for notifier subscriptions, while `ATTUNE_SENSOR_TRIGGERS` is only the active-rule startup snapshot. Keep RabbitMQ connectivity for Attune service-to-service coordination, but implement sensor lifecycle listeners against WebSocket updates (`rule.created`, `rule.enabled`, `rule.updated`, `rule.disabled`, `rule.deleted`).
 
 ## Worker labels and placement
 

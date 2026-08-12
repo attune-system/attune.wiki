@@ -25,14 +25,18 @@ my_pack/
     operations.yaml
   queues/
     items.yaml
+  policies/
+    concurrency.yaml
   rules/
     on_item_seen.yaml
   sensors/
     poller.yaml
     poller.py
+  caches/
+    items.yaml
 ```
 
-The pack loader imports components in dependency order: permission sets, runtimes, triggers, actions/workflow definitions, dashboards, queues, rules, then sensors.
+The pack loader imports components in dependency order: permission sets, runtimes, triggers, actions/action-linked workflows, dashboards, queues, policies, rules, sensors, cache namespaces, then cleanup.
 
 Pack icons are configured as files at the pack root, not as fields in `pack.yaml`. Attune looks for `pack-icon.svg`, `pack-icon.png`, `pack-icon.jpg`, `pack-icon.jpeg`, then `pack-icon.ico` in that order and serves the first match from `GET /api/v1/packs/{ref}/icon`. The web client uses that URL automatically for pack-owned actions, triggers, sensors, rules, events, enforcements, executions, queues, and workflow builder nodes; missing or failed icons fall back to a gear glyph.
 
@@ -91,6 +95,8 @@ meta:
 ```
 
 Use `conf_schema` and `config` for non-secret settings. Deploy secrets as keys outside the pack.
+
+Canonical manifest fields are `label`, `conf_schema`, `meta`, and `tags`. Legacy `name`, `config_schema`, `metadata`, and `keywords` are accepted as fallbacks only when their canonical field is absent. If both forms are present, the canonical value takes precedence and differing values produce a conflict diagnostic; mirrored pairs are not required. `runtime_deps` is persisted inventory metadata, so verify runtime availability separately rather than treating it as complete install preflight.
 
 ## Permission set
 
@@ -695,6 +701,8 @@ enabled: true
 conditions:
   expression: "{{ event.payload.source == \"external\" }}"
 trigger_params: {}
+trace_tag_template: "item.{{ event.payload.item_id }}"
+permission_set_refs: []
 action_params:
   url: "{{ pack.config.base_url }}/items/{{ event.payload.item_id }}"
 ```

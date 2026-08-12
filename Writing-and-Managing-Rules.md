@@ -27,6 +27,8 @@ Rules can be deployed declaratively with packs from `rules/*.yaml`. Rules create
 | `conditions` | Optional match criteria evaluated against the event. Empty object, empty array, or `null` means always match. |
 | `action_params` | Flat parameter object rendered into the enforcement/execution config. |
 | `trigger_params` | Optional trigger/sensor configuration data associated with the rule. The API validates it against the trigger schema and publishes rule-created/enabled messages so interested sensor components can react. |
+| `trace_tag_template` | Optional template used to derive the enforcement/execution trace tag from event, pack, and system context. |
+| `permission_set_refs` | Optional execution permission refs delegated to rule-triggered executions. A string or array is accepted; `permission_set_ref` is a singular compatibility alias in pack YAML. Omission/`null` means no rule-level refs, and an explicit empty array also requests no refs. |
 | `enabled` | Disabled rules are skipped. |
 | `is_adhoc` | True for API-created rules. |
 | `owner_identity` | Identity that registered the rule. Rule-triggered executions are attributed to this identity when available; system/legacy rules can fall back to the system identity. |
@@ -56,6 +58,8 @@ action_params:
   trigger: "{{ event.trigger }}"
   details: "{{ event.payload }}"
 trigger_params: {}
+trace_tag_template: "incident.{{ event.id }}"
+permission_set_refs: []
 ```
 
 `action_params` is flat. Do not wrap action inputs in a `parameters` object.
@@ -190,6 +194,10 @@ action_params:
 ```
 
 Missing template variables resolve to `null` for pure templates and an empty string inside mixed strings.
+
+## Secret redaction while debugging
+
+Enforcement and execution config remains a flat action-parameter object, but values mapped into secret destinations may appear as redaction markers in normal reads. A marker does not by itself mean template rendering failed and must never be reused as a real parameter value. Plaintext inspection requires explicit decrypt authorization and `include_secret_values=true` on endpoints that support it; prefer proving path presence and execution behavior without decrypting.
 
 ## Creating and updating rules with the API
 
