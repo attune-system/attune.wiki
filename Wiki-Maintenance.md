@@ -20,6 +20,7 @@ Do not copy `work-summary/` wholesale. It is a development history archive, not 
 | Architecture | `docs/architecture/`, Docker/agent/Kubernetes docs, service code/config. |
 | Administration | `docs/configuration/`, `docs/authentication/`, `docs/deployment/`, pack/queue/artifact docs. |
 | Pack development | `docs/action-development-guide.md`, `docs/actions/`, `docs/packs/`, `docs/sensors/`, `docs/workflows/`. |
+| Pack indices | `attune-system/index` schema, builder, validator, automation contract, and current registry client/installer code. |
 | SRE operations | Deployment docs, Docker/Kubernetes quickrefs, queue/worker/RabbitMQ docs, performance docs. |
 | Reference | CLI docs, API docs, YAML examples, current project conventions. |
 | Current behavior recovery | Targeted `work-summary/` files for agent workers, workflows, queues, artifacts, RBAC, pack install, runtime versions, LDAP/OIDC, audit logs. |

@@ -33,6 +33,7 @@ Set `ATTUNE_CONFIG` to choose the base config file. Set `ATTUNE__ENVIRONMENT` to
 | `agent.binary_dir` | Agent binary directory served by API. |
 | `agent.bootstrap_token` | Required token when agent binary downloads are enabled. |
 | `pack_upload` | Upload extraction safety limits. |
+| `pack_registry` | Ordered pack indices, caching, checksum verification, outbound host policy, timeouts, and response-size limits. |
 | `worker.labels` | Worker scheduling labels. |
 | `worker.taints` | Worker scheduling taints. |
 | `worker.execution_log_retention_policy` | Default retention policy for action stdout/stderr artifact versions (`days` by default). |
@@ -61,6 +62,8 @@ Some legacy environment names may be supported by specific binaries, but new dep
 
 See [SSO Configuration](SSO-Configuration) for `security.oidc`, `security.ldap`, and `security.login_page` examples for Docker Compose and Kubernetes.
 See [Supervisor Operations](Supervisor-Operations) for runtime retention targets, guardrails, API/web management, RBAC, and audit events.
+See [Custom Pack Indices](Custom-Pack-Indices.md) for complete `pack_registry`
+examples and index ordering behavior.
 
 ## Production required settings
 
@@ -75,6 +78,7 @@ See [Supervisor Operations](Supervisor-Operations) for runtime retention targets
 ## Related
 
 - [Configuration](Configuration)
+- [Custom Pack Indices](Custom-Pack-Indices.md)
 - [Supervisor Operations](Supervisor-Operations)
 - [Security Operations](Security-Operations)
 - [Deployment Overview](Deployment-Overview)

@@ -42,6 +42,10 @@ Typical index entry sources:
 
 Admins can add, reorder, disable, or remove indices. Index order matters when the same pack appears in multiple sources.
 
+The standard public index, custom-index creation, complete JSON format,
+approved-host configuration, static bootstrap configuration, and authenticated
+index examples are covered in [Custom Pack Indices](Custom-Pack-Indices.md).
+
 ## Pack lifecycle
 
 ```text
@@ -87,5 +91,6 @@ By default, pack upload extraction rejects unsafe archive entries such as path t
 
 - [Pack Developer Guide](Pack-Developer-Guide)
 - [Pack Testing and Release](Pack-Testing-and-Release)
+- [Custom Pack Indices](Custom-Pack-Indices.md)
 - [Runtime Environments](Runtime-Environments)
 - [CLI Reference](CLI-Reference)

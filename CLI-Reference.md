@@ -148,6 +148,8 @@ attune pack index delete <id>
 ```
 
 Use indices to manage trusted pack catalogs.
+See [Custom Pack Indices](Custom-Pack-Indices.md) for ordering, format,
+hosting, validation, and configuration examples.
 
 ## Actions and executions
 
@@ -331,6 +333,7 @@ Direct event creation is intentionally not exposed through MCP.
 ## Related
 
 - [API Reference](API-Reference)
+- [Custom Pack Indices](Custom-Pack-Indices.md)
 - [Data Caches](Data-Caches)
 - [Permissions and RBAC](Permissions-and-RBAC)
 - [MCP Server Local Setup](MCP-Server-Local-Setup)
