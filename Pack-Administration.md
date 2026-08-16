@@ -42,6 +42,11 @@ Typical index entry sources:
 
 Admins can add, reorder, disable, or remove indices. Index order matters when the same pack appears in multiple sources.
 
+Database migrations add the Attune Standard Pack Index as managed
+configuration. It starts first on a fresh database and is appended after
+existing indices during upgrade. Administrators may reorder, disable, or
+permanently delete it.
+
 The standard public index, custom-index creation, complete JSON format,
 approved-host configuration, static bootstrap configuration, and authenticated
 index examples are covered in [Custom Pack Indices](Custom-Pack-Indices.md).

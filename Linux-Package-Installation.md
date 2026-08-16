@@ -207,8 +207,8 @@ sudo -u postgres createdb -O attune attune
 # Enable TimescaleDB extension
 sudo -u postgres psql -d attune -c "CREATE EXTENSION IF NOT EXISTS timescaledb;"
 
-# Run migrations (the API runs them on startup)
-sudo systemctl start attune-api
+# Apply the migrations embedded in the API package, then exit
+sudo -u attune sh -c '. /etc/attune/environment; exec /usr/bin/attune-api --migrate'
 ```
 
 ### 4. Start and enable services

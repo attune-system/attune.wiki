@@ -16,23 +16,16 @@ The canonical format is version `1.0`. The maintained JSON Schema and reusable
 builder are published in
 [`attune-system/index`](https://github.com/attune-system/index).
 
-## Add the standard index
+## Use the standard index
 
-The standard Attune pack index is:
+Fresh and upgraded Attune databases include the standard index as managed
+configuration:
 
 ```text
 https://raw.githubusercontent.com/attune-system/index/main/index.json
 ```
 
-Add it through the CLI:
-
-```bash
-attune pack index add \
-  https://raw.githubusercontent.com/attune-system/index/main/index.json \
-  --name "Attune Standard Pack Index"
-```
-
-Confirm that Attune can fetch and browse it:
+It appears in the Web UI and through:
 
 ```bash
 attune pack index list
@@ -40,9 +33,20 @@ attune pack index browse
 attune pack index show slack
 ```
 
-The deployment must approve `raw.githubusercontent.com`, `github.com`, and
-`codeload.github.com` for this index and its install sources. See
-[Configure approved hosts](#configure-approved-hosts).
+Administrators can reorder, disable, or permanently delete it. A migration
+does not recreate a deleted row. If it was removed and should be restored, add
+it again through the CLI:
+
+```bash
+attune pack index add \
+  https://raw.githubusercontent.com/attune-system/index/main/index.json \
+  --name "Attune Standard Pack Index"
+```
+
+Attune approves `raw.githubusercontent.com`, `github.com`, and
+`codeload.github.com` by default for this index and its install sources. Set
+`pack_registry.approved_public_hosts: []` to opt out explicitly. See
+[Configure approved hosts](#configure-approved-hosts) for custom policy.
 
 ## Standard index publishing automation
 
