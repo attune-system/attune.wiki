@@ -5,13 +5,13 @@
     "description": "Event-driven automation and orchestration platform API",
     "contact": {
       "name": "Attune Team",
-      "url": "https://github.com/yourusername/attune"
+      "url": "https://github.com/attune-system"
     },
     "license": {
-      "name": "MIT",
-      "url": "https://opensource.org/licenses/MIT"
+      "name": "Apache 2.0",
+      "url": "https://opensource.org/license/apache-2.0"
     },
-    "version": "0.3.0"
+    "version": "0.6.3"
   },
   "servers": [
     {
@@ -2836,6 +2836,17 @@
                           "format": "int64",
                           "description": "Parent artifact ID"
                         },
+                        "body_state": {
+                          "oneOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "$ref": "#/components/schemas/ArtifactBodyState",
+                              "description": "Object-backed body lifecycle. NULL identifies an unmigrated row."
+                            }
+                          ]
+                        },
                         "content_json": {
                           "oneOf": [
                             {
@@ -2896,6 +2907,27 @@
                               "description": "Free-form metadata"
                             }
                           ]
+                        },
+                        "object_key": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Immutable object-store locator."
+                        },
+                        "provider_version": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Opaque provider generation, version ID, or ETag pinned for reads."
+                        },
+                        "sha256": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "SHA-256 digest of the ready body."
                         },
                         "size_bytes": {
                           "type": [
@@ -2991,6 +3023,17 @@
                           "format": "int64",
                           "description": "Parent artifact ID"
                         },
+                        "body_state": {
+                          "oneOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "$ref": "#/components/schemas/ArtifactBodyState",
+                              "description": "Object-backed body lifecycle. NULL identifies an unmigrated row."
+                            }
+                          ]
+                        },
                         "content_json": {
                           "oneOf": [
                             {
@@ -3051,6 +3094,27 @@
                               "description": "Free-form metadata"
                             }
                           ]
+                        },
+                        "object_key": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Immutable object-store locator."
+                        },
+                        "provider_version": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Opaque provider generation, version ID, or ETag pinned for reads."
+                        },
+                        "sha256": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "SHA-256 digest of the ready body."
                         },
                         "size_bytes": {
                           "type": [
@@ -3678,8 +3742,17 @@
               "application/octet-stream": {}
             }
           },
+          "206": {
+            "description": "Requested byte range",
+            "content": {
+              "application/octet-stream": {}
+            }
+          },
           "404": {
             "description": "Artifact not found or no versions"
+          },
+          "416": {
+            "description": "Requested range is not satisfiable"
           }
         },
         "security": [
@@ -3948,6 +4021,16 @@
                           "created"
                         ],
                         "properties": {
+                          "body_state": {
+                            "oneOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "$ref": "#/components/schemas/ArtifactBodyState"
+                              }
+                            ]
+                          },
                           "content_type": {
                             "type": [
                               "string",
@@ -3986,6 +4069,24 @@
                             "type": "integer",
                             "format": "int64",
                             "description": "Version ID"
+                          },
+                          "object_key": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "provider_version": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sha256": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "size_bytes": {
                             "type": [
@@ -4080,6 +4181,17 @@
                           "format": "int64",
                           "description": "Parent artifact ID"
                         },
+                        "body_state": {
+                          "oneOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "$ref": "#/components/schemas/ArtifactBodyState",
+                              "description": "Object-backed body lifecycle. NULL identifies an unmigrated row."
+                            }
+                          ]
+                        },
                         "content_json": {
                           "oneOf": [
                             {
@@ -4140,6 +4252,27 @@
                               "description": "Free-form metadata"
                             }
                           ]
+                        },
+                        "object_key": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Immutable object-store locator."
+                        },
+                        "provider_version": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Opaque provider generation, version ID, or ETag pinned for reads."
+                        },
+                        "sha256": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "SHA-256 digest of the ready body."
                         },
                         "size_bytes": {
                           "type": [
@@ -4236,6 +4369,17 @@
                           "format": "int64",
                           "description": "Parent artifact ID"
                         },
+                        "body_state": {
+                          "oneOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "$ref": "#/components/schemas/ArtifactBodyState",
+                              "description": "Object-backed body lifecycle. NULL identifies an unmigrated row."
+                            }
+                          ]
+                        },
                         "content_json": {
                           "oneOf": [
                             {
@@ -4296,6 +4440,27 @@
                               "description": "Free-form metadata"
                             }
                           ]
+                        },
+                        "object_key": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Immutable object-store locator."
+                        },
+                        "provider_version": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Opaque provider generation, version ID, or ETag pinned for reads."
+                        },
+                        "sha256": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "SHA-256 digest of the ready body."
                         },
                         "size_bytes": {
                           "type": [
@@ -4384,6 +4549,17 @@
                           "format": "int64",
                           "description": "Parent artifact ID"
                         },
+                        "body_state": {
+                          "oneOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "$ref": "#/components/schemas/ArtifactBodyState",
+                              "description": "Object-backed body lifecycle. NULL identifies an unmigrated row."
+                            }
+                          ]
+                        },
                         "content_json": {
                           "oneOf": [
                             {
@@ -4444,6 +4620,27 @@
                               "description": "Free-form metadata"
                             }
                           ]
+                        },
+                        "object_key": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Immutable object-store locator."
+                        },
+                        "provider_version": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Opaque provider generation, version ID, or ETag pinned for reads."
+                        },
+                        "sha256": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "SHA-256 digest of the ready body."
                         },
                         "size_bytes": {
                           "type": [
@@ -4540,6 +4737,17 @@
                           "format": "int64",
                           "description": "Parent artifact ID"
                         },
+                        "body_state": {
+                          "oneOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "$ref": "#/components/schemas/ArtifactBodyState",
+                              "description": "Object-backed body lifecycle. NULL identifies an unmigrated row."
+                            }
+                          ]
+                        },
                         "content_json": {
                           "oneOf": [
                             {
@@ -4600,6 +4808,27 @@
                               "description": "Free-form metadata"
                             }
                           ]
+                        },
+                        "object_key": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Immutable object-store locator."
+                        },
+                        "provider_version": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Opaque provider generation, version ID, or ETag pinned for reads."
+                        },
+                        "sha256": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "SHA-256 digest of the ready body."
                         },
                         "size_bytes": {
                           "type": [
@@ -4701,6 +4930,17 @@
                           "format": "int64",
                           "description": "Parent artifact ID"
                         },
+                        "body_state": {
+                          "oneOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "$ref": "#/components/schemas/ArtifactBodyState",
+                              "description": "Object-backed body lifecycle. NULL identifies an unmigrated row."
+                            }
+                          ]
+                        },
                         "content_json": {
                           "oneOf": [
                             {
@@ -4761,6 +5001,27 @@
                               "description": "Free-form metadata"
                             }
                           ]
+                        },
+                        "object_key": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Immutable object-store locator."
+                        },
+                        "provider_version": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Opaque provider generation, version ID, or ETag pinned for reads."
+                        },
+                        "sha256": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "SHA-256 digest of the ready body."
                         },
                         "size_bytes": {
                           "type": [
@@ -4886,8 +5147,17 @@
               "application/octet-stream": {}
             }
           },
+          "206": {
+            "description": "Requested byte range",
+            "content": {
+              "application/octet-stream": {}
+            }
+          },
           "404": {
             "description": "Artifact, version, or content not found"
+          },
+          "416": {
+            "description": "Requested range is not satisfiable"
           }
         },
         "security": [
@@ -5260,15 +5530,22 @@
         "tags": [
           "caches"
         ],
-        "summary": "List cache namespaces for one owner scope.",
+        "summary": "List cache namespaces visible to the caller, optionally within one owner scope.",
         "operationId": "list_namespaces",
         "parameters": [
           {
             "name": "owner_type",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
-              "$ref": "#/components/schemas/OwnerType"
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/components/schemas/OwnerType"
+                }
+              ]
             }
           },
           {
@@ -7938,6 +8215,9 @@
           "401": {
             "description": "Unauthorized"
           },
+          "403": {
+            "description": "Token is not authorized to create this event"
+          },
           "404": {
             "description": "Trigger not found"
           },
@@ -9257,7 +9537,7 @@
           "executions"
         ],
         "summary": "Stream stdout/stderr for an execution as SSE.",
-        "description": "This tails the worker's live log files directly from the shared artifacts\nvolume. The file may not exist yet when the worker has not emitted any\noutput, so the stream waits briefly for it to appear.",
+        "description": "This tails the stream backend selected when the worker allocates its log\nartifacts. The stream may not exist yet while allocation is pending.\nAn explicit `offset` query parameter takes precedence over `Last-Event-ID`.",
         "operationId": "stream_execution_log",
         "parameters": [
           {
@@ -9282,10 +9562,24 @@
           {
             "name": "offset",
             "in": "query",
-            "description": "Resume streaming from this byte offset",
+            "description": "Resume from this byte offset; takes precedence over Last-Event-ID",
             "required": false,
             "schema": {
               "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "Last-Event-ID",
+            "in": "header",
+            "description": "Resume from this byte offset when offset is omitted",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
               "format": "int64",
               "minimum": 0
             }
@@ -9303,6 +9597,9 @@
           },
           "404": {
             "description": "Execution not found"
+          },
+          "429": {
+            "description": "Execution log stream limit reached"
           }
         }
       }
@@ -11416,6 +11713,12 @@
               "application/octet-stream": {}
             }
           },
+          "206": {
+            "description": "Requested byte range",
+            "content": {
+              "application/octet-stream": {}
+            }
+          },
           "400": {
             "description": "Invalid file path"
           },
@@ -11424,6 +11727,9 @@
           },
           "404": {
             "description": "File not found"
+          },
+          "416": {
+            "description": "Requested range is not satisfiable"
           }
         },
         "security": [
@@ -11553,47 +11859,48 @@
             "bearer_auth": []
           }
         ]
-      },
-      "patch": {
+      }
+    },
+    "/api/v1/internal/pack-installs/{pack_install_id}/archive": {
+      "get": {
         "tags": [
           "internal"
         ],
-        "summary": "Append content to an existing file (or create it).",
-        "description": "Used for streaming log writes — workers send periodic chunks.",
-        "operationId": "append_to_file",
+        "summary": "Stream the staged candidate for a pending pack-install test.",
+        "operationId": "download_pack_install_candidate_archive",
         "parameters": [
           {
-            "name": "file_path",
+            "name": "pack_install_id",
             "in": "path",
-            "description": "Relative artifact file path",
+            "description": "Pack install tracking ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "x-attune-pack-candidate-token",
+            "in": "header",
+            "description": "Attempt-scoped candidate access token",
             "required": true,
             "schema": {
               "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/octet-stream": {
-              "schema": {
-                "type": "string"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
-          "204": {
-            "description": "File content appended"
-          },
-          "400": {
-            "description": "Invalid file path"
+          "200": {
+            "description": "Candidate pack archive",
+            "content": {
+              "application/gzip": {}
+            }
           },
           "401": {
             "description": "Unauthorized"
           },
-          "413": {
-            "description": "Payload too large"
+          "404": {
+            "description": "Candidate not found"
           }
         },
         "security": [
@@ -11608,7 +11915,7 @@
         "tags": [
           "internal"
         ],
-        "summary": "Stream a pack directory as a `.tar.gz` archive.",
+        "summary": "Return the deterministic archive for a pack's active release.",
         "description": "Used by remote workers/sensors to download pack contents when they\ndon't share a mounted volume with the API.",
         "operationId": "download_pack_archive",
         "parameters": [
@@ -11629,6 +11936,12 @@
               "application/gzip": {}
             }
           },
+          "206": {
+            "description": "Requested pack archive byte range",
+            "content": {
+              "application/gzip": {}
+            }
+          },
           "400": {
             "description": "Invalid pack reference"
           },
@@ -11637,6 +11950,9 @@
           },
           "404": {
             "description": "Pack not found"
+          },
+          "416": {
+            "description": "Requested range is not satisfiable"
           }
         },
         "security": [
@@ -11762,6 +12078,7 @@
                       "required": [
                         "id",
                         "ref",
+                        "local_ref",
                         "owner_type",
                         "name",
                         "encrypted",
@@ -11785,6 +12102,11 @@
                           "$ref": "#/components/schemas/i64",
                           "description": "Unique key ID"
                         },
+                        "local_ref": {
+                          "type": "string",
+                          "description": "Key identifier within its owner scope",
+                          "example": "github_token"
+                        },
                         "name": {
                           "type": "string",
                           "description": "Human-readable name",
@@ -11795,8 +12117,8 @@
                             "string",
                             "null"
                           ],
-                          "description": "Owner identifier",
-                          "example": "github-integration"
+                          "description": "Authoritative owner reference",
+                          "example": "github"
                         },
                         "owner_action": {
                           "oneOf": [
@@ -11873,7 +12195,7 @@
                         "ref": {
                           "type": "string",
                           "description": "Unique reference identifier",
-                          "example": "github_token"
+                          "example": "system.github_token"
                         },
                         "updated": {
                           "type": "string",
@@ -11882,7 +12204,7 @@
                           "example": "2024-01-13T10:30:00Z"
                         },
                         "value": {
-                          "description": "The value. Encrypted values are null unless explicitly decrypted."
+                          "description": "The secret value (decrypted if encrypted). Can be a string, object, array, number, or boolean."
                         }
                       }
                     },
@@ -11917,7 +12239,7 @@
         "tags": [
           "secrets"
         ],
-        "summary": "Get a single key by reference. Encrypted values are redacted unless explicitly requested.",
+        "summary": "Get a single key by reference",
         "operationId": "get_key",
         "parameters": [
           {
@@ -11928,21 +12250,11 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "name": "decrypt",
-            "in": "query",
-            "description": "Explicitly decrypt an encrypted value. Requires keys:decrypt; otherwise encrypted values remain null.",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            },
-            "example": false
           }
         ],
         "responses": {
           "200": {
-            "description": "Key details; encrypted value is null unless decrypt=true is authorized",
+            "description": "Key details; encrypted values require decrypt permission",
             "content": {
               "application/json": {
                 "schema": {
@@ -11958,6 +12270,7 @@
                       "required": [
                         "id",
                         "ref",
+                        "local_ref",
                         "owner_type",
                         "name",
                         "encrypted",
@@ -11981,6 +12294,11 @@
                           "$ref": "#/components/schemas/i64",
                           "description": "Unique key ID"
                         },
+                        "local_ref": {
+                          "type": "string",
+                          "description": "Key identifier within its owner scope",
+                          "example": "github_token"
+                        },
                         "name": {
                           "type": "string",
                           "description": "Human-readable name",
@@ -11991,8 +12309,8 @@
                             "string",
                             "null"
                           ],
-                          "description": "Owner identifier",
-                          "example": "github-integration"
+                          "description": "Authoritative owner reference",
+                          "example": "github"
                         },
                         "owner_action": {
                           "oneOf": [
@@ -12069,7 +12387,7 @@
                         "ref": {
                           "type": "string",
                           "description": "Unique reference identifier",
-                          "example": "github_token"
+                          "example": "system.github_token"
                         },
                         "updated": {
                           "type": "string",
@@ -12078,7 +12396,7 @@
                           "example": "2024-01-13T10:30:00Z"
                         },
                         "value": {
-                          "description": "The value. Encrypted values are null unless explicitly decrypted."
+                          "description": "The secret value (decrypted if encrypted). Can be a string, object, array, number, or boolean."
                         }
                       }
                     },
@@ -12149,6 +12467,7 @@
                       "required": [
                         "id",
                         "ref",
+                        "local_ref",
                         "owner_type",
                         "name",
                         "encrypted",
@@ -12172,6 +12491,11 @@
                           "$ref": "#/components/schemas/i64",
                           "description": "Unique key ID"
                         },
+                        "local_ref": {
+                          "type": "string",
+                          "description": "Key identifier within its owner scope",
+                          "example": "github_token"
+                        },
                         "name": {
                           "type": "string",
                           "description": "Human-readable name",
@@ -12182,8 +12506,8 @@
                             "string",
                             "null"
                           ],
-                          "description": "Owner identifier",
-                          "example": "github-integration"
+                          "description": "Authoritative owner reference",
+                          "example": "github"
                         },
                         "owner_action": {
                           "oneOf": [
@@ -12260,7 +12584,7 @@
                         "ref": {
                           "type": "string",
                           "description": "Unique reference identifier",
-                          "example": "github_token"
+                          "example": "system.github_token"
                         },
                         "updated": {
                           "type": "string",
@@ -12269,7 +12593,7 @@
                           "example": "2024-01-13T10:30:00Z"
                         },
                         "value": {
-                          "description": "The value. Encrypted values are null unless explicitly decrypted."
+                          "description": "The secret value (decrypted if encrypted). Can be a string, object, array, number, or boolean."
                         }
                       }
                     },
@@ -12417,10 +12741,24 @@
             }
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -12515,13 +12853,34 @@
             }
           },
           "400": {
-            "description": "Validation error"
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -12610,11 +12969,35 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid or disabled selected registry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -12682,13 +13065,34 @@
             }
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Indexed pack not found"
+            "description": "Indexed pack not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -12797,16 +13201,54 @@
             }
           },
           "400": {
-            "description": "Validation error"
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Pack registry index not found"
+            "description": "Pack registry index not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Update would reactivate static pack indices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -12844,13 +13286,44 @@
             }
           },
           "401": {
-            "description": "Unauthorized"
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorResponse"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Pack registry index not found"
+            "description": "Pack registry index not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Deletion would reactivate static pack indices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -12965,11 +13438,23 @@
                         "tags",
                         "runtime_deps",
                         "dependencies",
+                        "worker_selector",
+                        "worker_tolerations",
+                        "worker_affinity",
                         "is_standard",
                         "created",
                         "updated"
                       ],
                       "properties": {
+                        "action_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "format": "int64",
+                          "description": "Number of actions registered for this pack",
+                          "example": 12
+                        },
                         "conf_schema": {
                           "type": "object",
                           "description": "Configuration schema"
@@ -13027,6 +13512,15 @@
                           "description": "Unique reference identifier",
                           "example": "slack"
                         },
+                        "rule_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "format": "int64",
+                          "description": "Number of rules registered for this pack",
+                          "example": 5
+                        },
                         "runtime_deps": {
                           "type": "array",
                           "items": {
@@ -13037,6 +13531,15 @@
                             "shell",
                             "python"
                           ]
+                        },
+                        "sensor_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "format": "int64",
+                          "description": "Number of sensors registered for this pack",
+                          "example": 2
                         },
                         "tags": {
                           "type": "array",
@@ -13049,6 +13552,15 @@
                             "collaboration"
                           ]
                         },
+                        "trigger_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "format": "int64",
+                          "description": "Number of triggers registered for this pack",
+                          "example": 3
+                        },
                         "updated": {
                           "type": "string",
                           "format": "date-time",
@@ -13059,6 +13571,15 @@
                           "type": "string",
                           "description": "Pack version",
                           "example": "1.0.0"
+                        },
+                        "worker_affinity": {
+                          "$ref": "#/components/schemas/Value"
+                        },
+                        "worker_selector": {
+                          "$ref": "#/components/schemas/Value"
+                        },
+                        "worker_tolerations": {
+                          "$ref": "#/components/schemas/Value"
                         }
                       }
                     },
@@ -13211,7 +13732,7 @@
         "tags": [
           "packs"
         ],
-        "summary": "Install a pack from remote source (git repository)",
+        "summary": "Install a pack from a Git, archive, local, or managed-registry source.",
         "operationId": "install_pack",
         "requestBody": {
           "content": {
@@ -13224,7 +13745,7 @@
           "required": true
         },
         "responses": {
-          "201": {
+          "200": {
             "description": "Pack installed successfully",
             "content": {
               "application/json": {
@@ -13239,20 +13760,84 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse_String"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
-          "501": {
-            "description": "Not implemented yet",
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse_String"
+                  "$ref": "#/components/schemas/AuthErrorResponse"
                 }
               }
             }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pack or local source not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/packs/install/{id}": {
+      "get": {
+        "tags": [
+          "packs"
+        ],
+        "summary": "Get the status of a specific pack install record.",
+        "operationId": "get_pack_install",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Pack install record id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pack install status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PackInstallStatusResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Install record not found"
           }
         },
         "security": [
@@ -13357,6 +13942,128 @@
         ]
       }
     },
+    "/api/v1/packs/tests/{id}": {
+      "get": {
+        "tags": [
+          "packs"
+        ],
+        "summary": "Get a single pack test execution by ID",
+        "operationId": "get_pack_test",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Pack test execution id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Test execution retrieved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Standard API response wrapper",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "description": "Pack test execution record",
+                      "required": [
+                        "id",
+                        "packId",
+                        "packVersion",
+                        "executionTime",
+                        "triggerReason",
+                        "totalTests",
+                        "passed",
+                        "failed",
+                        "skipped",
+                        "passRate",
+                        "durationMs",
+                        "result",
+                        "created"
+                      ],
+                      "properties": {
+                        "created": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "durationMs": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "executionTime": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "failed": {
+                          "type": "integer",
+                          "format": "int32"
+                        },
+                        "id": {
+                          "$ref": "#/components/schemas/i64"
+                        },
+                        "packId": {
+                          "$ref": "#/components/schemas/i64"
+                        },
+                        "packVersion": {
+                          "type": "string"
+                        },
+                        "passRate": {
+                          "type": "number",
+                          "format": "double"
+                        },
+                        "passed": {
+                          "type": "integer",
+                          "format": "int32"
+                        },
+                        "result": {
+                          "$ref": "#/components/schemas/Value"
+                        },
+                        "skipped": {
+                          "type": "integer",
+                          "format": "int32"
+                        },
+                        "totalTests": {
+                          "type": "integer",
+                          "format": "int32"
+                        },
+                        "triggerReason": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Optional message"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Test execution not found"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/api/v1/packs/upload": {
       "post": {
         "tags": [
@@ -13395,9 +14102,35 @@
                         "tests_skipped"
                       ],
                       "properties": {
+                        "install_id": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "format": "int64",
+                          "description": "ID of the pack install tracking record, present when tests were dispatched."
+                        },
+                        "install_status": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Current install status: pending, running, activating, succeeded, failed, or rolled_back."
+                        },
                         "pack": {
                           "$ref": "#/components/schemas/PackResponse",
                           "description": "The installed/registered pack"
+                        },
+                        "provenance": {
+                          "oneOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "$ref": "#/components/schemas/PackInstallProvenance",
+                              "description": "Concrete artifact and registry provenance selected for this install."
+                            }
+                          ]
                         },
                         "test_result": {
                           "oneOf": [
@@ -14259,11 +14992,23 @@
                         "tags",
                         "runtime_deps",
                         "dependencies",
+                        "worker_selector",
+                        "worker_tolerations",
+                        "worker_affinity",
                         "is_standard",
                         "created",
                         "updated"
                       ],
                       "properties": {
+                        "action_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "format": "int64",
+                          "description": "Number of actions registered for this pack",
+                          "example": 12
+                        },
                         "conf_schema": {
                           "type": "object",
                           "description": "Configuration schema"
@@ -14321,6 +15066,15 @@
                           "description": "Unique reference identifier",
                           "example": "slack"
                         },
+                        "rule_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "format": "int64",
+                          "description": "Number of rules registered for this pack",
+                          "example": 5
+                        },
                         "runtime_deps": {
                           "type": "array",
                           "items": {
@@ -14331,6 +15085,15 @@
                             "shell",
                             "python"
                           ]
+                        },
+                        "sensor_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "format": "int64",
+                          "description": "Number of sensors registered for this pack",
+                          "example": 2
                         },
                         "tags": {
                           "type": "array",
@@ -14343,6 +15106,15 @@
                             "collaboration"
                           ]
                         },
+                        "trigger_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "format": "int64",
+                          "description": "Number of triggers registered for this pack",
+                          "example": 3
+                        },
                         "updated": {
                           "type": "string",
                           "format": "date-time",
@@ -14353,6 +15125,15 @@
                           "type": "string",
                           "description": "Pack version",
                           "example": "1.0.0"
+                        },
+                        "worker_affinity": {
+                          "$ref": "#/components/schemas/Value"
+                        },
+                        "worker_selector": {
+                          "$ref": "#/components/schemas/Value"
+                        },
+                        "worker_tolerations": {
+                          "$ref": "#/components/schemas/Value"
                         }
                       }
                     },
@@ -14431,11 +15212,23 @@
                         "tags",
                         "runtime_deps",
                         "dependencies",
+                        "worker_selector",
+                        "worker_tolerations",
+                        "worker_affinity",
                         "is_standard",
                         "created",
                         "updated"
                       ],
                       "properties": {
+                        "action_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "format": "int64",
+                          "description": "Number of actions registered for this pack",
+                          "example": 12
+                        },
                         "conf_schema": {
                           "type": "object",
                           "description": "Configuration schema"
@@ -14493,6 +15286,15 @@
                           "description": "Unique reference identifier",
                           "example": "slack"
                         },
+                        "rule_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "format": "int64",
+                          "description": "Number of rules registered for this pack",
+                          "example": 5
+                        },
                         "runtime_deps": {
                           "type": "array",
                           "items": {
@@ -14503,6 +15305,15 @@
                             "shell",
                             "python"
                           ]
+                        },
+                        "sensor_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "format": "int64",
+                          "description": "Number of sensors registered for this pack",
+                          "example": 2
                         },
                         "tags": {
                           "type": "array",
@@ -14515,6 +15326,15 @@
                             "collaboration"
                           ]
                         },
+                        "trigger_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "format": "int64",
+                          "description": "Number of triggers registered for this pack",
+                          "example": 3
+                        },
                         "updated": {
                           "type": "string",
                           "format": "date-time",
@@ -14525,6 +15345,15 @@
                           "type": "string",
                           "description": "Pack version",
                           "example": "1.0.0"
+                        },
+                        "worker_affinity": {
+                          "$ref": "#/components/schemas/Value"
+                        },
+                        "worker_selector": {
+                          "$ref": "#/components/schemas/Value"
+                        },
+                        "worker_tolerations": {
+                          "$ref": "#/components/schemas/Value"
                         }
                       }
                     },
@@ -14620,6 +15449,49 @@
         }
       }
     },
+    "/api/v1/packs/{ref}/install/latest": {
+      "get": {
+        "tags": [
+          "packs"
+        ],
+        "summary": "Get the most recent install status for a pack (survives a rollback).",
+        "operationId": "get_pack_latest_install",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "description": "Pack reference identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Latest pack install status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PackInstallStatusResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "No install records found for pack"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/api/v1/packs/{ref}/test": {
       "post": {
         "tags": [
@@ -14639,8 +15511,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Tests executed successfully",
+          "202": {
+            "description": "Tests accepted",
             "content": {
               "application/json": {
                 "schema": {
@@ -14652,63 +15524,56 @@
                   "properties": {
                     "data": {
                       "type": "object",
-                      "description": "Pack test result structure (not from DB, used for test execution)",
+                      "description": "Response for pack install/register operations with test results",
                       "required": [
-                        "packRef",
-                        "packVersion",
-                        "executionTime",
-                        "status",
-                        "totalTests",
-                        "passed",
-                        "failed",
-                        "skipped",
-                        "passRate",
-                        "durationMs",
-                        "testSuites"
+                        "pack",
+                        "tests_skipped"
                       ],
                       "properties": {
-                        "durationMs": {
-                          "type": "integer",
-                          "format": "int64"
+                        "install_id": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "format": "int64",
+                          "description": "ID of the pack install tracking record, present when tests were dispatched."
                         },
-                        "executionTime": {
-                          "type": "string",
-                          "format": "date-time"
+                        "install_status": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Current install status: pending, running, activating, succeeded, failed, or rolled_back."
                         },
-                        "failed": {
-                          "type": "integer",
-                          "format": "int32"
+                        "pack": {
+                          "$ref": "#/components/schemas/PackResponse",
+                          "description": "The installed/registered pack"
                         },
-                        "packRef": {
-                          "type": "string"
+                        "provenance": {
+                          "oneOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "$ref": "#/components/schemas/PackInstallProvenance",
+                              "description": "Concrete artifact and registry provenance selected for this install."
+                            }
+                          ]
                         },
-                        "packVersion": {
-                          "type": "string"
+                        "test_result": {
+                          "oneOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "$ref": "#/components/schemas/PackTestResult",
+                              "description": "Test execution result (if tests were run)"
+                            }
+                          ]
                         },
-                        "passRate": {
-                          "type": "number",
-                          "format": "double"
-                        },
-                        "passed": {
-                          "type": "integer",
-                          "format": "int32"
-                        },
-                        "skipped": {
-                          "type": "integer",
-                          "format": "int32"
-                        },
-                        "status": {
-                          "type": "string"
-                        },
-                        "testSuites": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/TestSuiteResult"
-                          }
-                        },
-                        "totalTests": {
-                          "type": "integer",
-                          "format": "int32"
+                        "tests_skipped": {
+                          "type": "boolean",
+                          "description": "Whether tests were skipped"
                         }
                       }
                     },
@@ -14723,6 +15588,12 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "No enabled pack tests"
+          },
+          "403": {
+            "description": "Forbidden"
           },
           "404": {
             "description": "Pack not found"
@@ -14906,7 +15777,95 @@
         ],
         "responses": {
           "200": {
-            "description": "Latest test result retrieved"
+            "description": "Latest test result retrieved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Standard API response wrapper",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "description": "Pack test execution record",
+                      "required": [
+                        "id",
+                        "packId",
+                        "packVersion",
+                        "executionTime",
+                        "triggerReason",
+                        "totalTests",
+                        "passed",
+                        "failed",
+                        "skipped",
+                        "passRate",
+                        "durationMs",
+                        "result",
+                        "created"
+                      ],
+                      "properties": {
+                        "created": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "durationMs": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "executionTime": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "failed": {
+                          "type": "integer",
+                          "format": "int32"
+                        },
+                        "id": {
+                          "$ref": "#/components/schemas/i64"
+                        },
+                        "packId": {
+                          "$ref": "#/components/schemas/i64"
+                        },
+                        "packVersion": {
+                          "type": "string"
+                        },
+                        "passRate": {
+                          "type": "number",
+                          "format": "double"
+                        },
+                        "passed": {
+                          "type": "integer",
+                          "format": "int32"
+                        },
+                        "result": {
+                          "$ref": "#/components/schemas/Value"
+                        },
+                        "skipped": {
+                          "type": "integer",
+                          "format": "int32"
+                        },
+                        "totalTests": {
+                          "type": "integer",
+                          "format": "int32"
+                        },
+                        "triggerReason": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Optional message"
+                    }
+                  }
+                }
+              }
+            }
           },
           "404": {
             "description": "Pack not found or no tests available"
@@ -19893,6 +20852,12 @@
                           "items": {
                             "type": "string"
                           }
+                        },
+                        "workload_fence": {
+                          "type": [
+                            "object",
+                            "null"
+                          ]
                         }
                       }
                     },
@@ -20605,110 +21570,6 @@
             "description": "User already exists"
           }
         }
-      }
-    },
-    "/auth/sensor-token": {
-      "post": {
-        "tags": [
-          "auth"
-        ],
-        "summary": "Create sensor token endpoint (internal use by sensor service)",
-        "description": "POST /auth/sensor-token",
-        "operationId": "create_sensor_token",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateSensorTokenRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Sensor token created successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "description": "Standard API response wrapper",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "description": "Response for sensor token creation",
-                      "required": [
-                        "identity_id",
-                        "sensor_ref",
-                        "token",
-                        "expires_at",
-                        "trigger_types",
-                        "permission_set_refs"
-                      ],
-                      "properties": {
-                        "expires_at": {
-                          "type": "string"
-                        },
-                        "identity_id": {
-                          "type": "integer",
-                          "format": "int64"
-                        },
-                        "pack_ref": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "permission_set_refs": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "sensor_ref": {
-                          "type": "string"
-                        },
-                        "token": {
-                          "type": "string"
-                        },
-                        "trigger_types": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "Optional message"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation error"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "bearer_auth": []
-          }
-        ]
       }
     },
     "/auth/settings": {
@@ -22855,10 +23716,7 @@
                 "description": "Event ID"
               },
               "payload": {
-                "type": [
-                  "object",
-                  "null"
-                ],
+                "type": "object",
                 "description": "Event payload data"
               },
               "rule": {
@@ -23385,6 +24243,7 @@
             "required": [
               "id",
               "ref",
+              "local_ref",
               "owner_type",
               "name",
               "encrypted",
@@ -23408,6 +24267,11 @@
                 "$ref": "#/components/schemas/i64",
                 "description": "Unique key ID"
               },
+              "local_ref": {
+                "type": "string",
+                "description": "Key identifier within its owner scope",
+                "example": "github_token"
+              },
               "name": {
                 "type": "string",
                 "description": "Human-readable name",
@@ -23418,8 +24282,8 @@
                   "string",
                   "null"
                 ],
-                "description": "Owner identifier",
-                "example": "github-integration"
+                "description": "Authoritative owner reference",
+                "example": "github"
               },
               "owner_action": {
                 "oneOf": [
@@ -23496,7 +24360,7 @@
               "ref": {
                 "type": "string",
                 "description": "Unique reference identifier",
-                "example": "github_token"
+                "example": "system.github_token"
               },
               "updated": {
                 "type": "string",
@@ -23505,7 +24369,7 @@
                 "example": "2024-01-13T10:30:00Z"
               },
               "value": {
-                "description": "The value. Encrypted values are null unless explicitly decrypted."
+                "description": "The secret value (decrypted if encrypted). Can be a string, object, array, number, or boolean."
               }
             }
           },
@@ -23533,9 +24397,35 @@
               "tests_skipped"
             ],
             "properties": {
+              "install_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "ID of the pack install tracking record, present when tests were dispatched."
+              },
+              "install_status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Current install status: pending, running, activating, succeeded, failed, or rolled_back."
+              },
               "pack": {
                 "$ref": "#/components/schemas/PackResponse",
                 "description": "The installed/registered pack"
+              },
+              "provenance": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PackInstallProvenance",
+                    "description": "Concrete artifact and registry provenance selected for this install."
+                  }
+                ]
               },
               "test_result": {
                 "oneOf": [
@@ -23551,6 +24441,88 @@
               "tests_skipped": {
                 "type": "boolean",
                 "description": "Whether tests were skipped"
+              }
+            }
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional message"
+          }
+        }
+      },
+      "ApiResponse_PackInstallStatusResponse": {
+        "type": "object",
+        "description": "Standard API response wrapper",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Response describing a tracked pack installation attempt.",
+            "required": [
+              "install_id",
+              "pack_ref",
+              "pack_version",
+              "status",
+              "trigger_reason",
+              "started_at"
+            ],
+            "properties": {
+              "error_message": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Failure detail, when the install failed"
+              },
+              "finished_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "When the install reached a terminal state"
+              },
+              "install_id": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Pack install record id"
+              },
+              "pack_ref": {
+                "type": "string",
+                "description": "Pack reference this install attempt belongs to"
+              },
+              "pack_version": {
+                "type": "string",
+                "description": "Pack version being installed"
+              },
+              "started_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When installation activities started"
+              },
+              "status": {
+                "type": "string",
+                "description": "pending, running, activating, succeeded, failed, or rolled_back"
+              },
+              "test_execution_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "ID of the pack_test_execution row produced by the run, when available"
+              },
+              "test_result": {
+                "description": "Snapshot of the PackTestResult, when available"
+              },
+              "trigger_reason": {
+                "type": "string",
+                "description": "Why the install was triggered (install, update, manual, validation)"
               }
             }
           },
@@ -23584,11 +24556,23 @@
               "tags",
               "runtime_deps",
               "dependencies",
+              "worker_selector",
+              "worker_tolerations",
+              "worker_affinity",
               "is_standard",
               "created",
               "updated"
             ],
             "properties": {
+              "action_count": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "Number of actions registered for this pack",
+                "example": 12
+              },
               "conf_schema": {
                 "type": "object",
                 "description": "Configuration schema"
@@ -23646,6 +24630,15 @@
                 "description": "Unique reference identifier",
                 "example": "slack"
               },
+              "rule_count": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "Number of rules registered for this pack",
+                "example": 5
+              },
               "runtime_deps": {
                 "type": "array",
                 "items": {
@@ -23656,6 +24649,15 @@
                   "shell",
                   "python"
                 ]
+              },
+              "sensor_count": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "Number of sensors registered for this pack",
+                "example": 2
               },
               "tags": {
                 "type": "array",
@@ -23668,6 +24670,15 @@
                   "collaboration"
                 ]
               },
+              "trigger_count": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "Number of triggers registered for this pack",
+                "example": 3
+              },
               "updated": {
                 "type": "string",
                 "format": "date-time",
@@ -23678,6 +24689,15 @@
                 "type": "string",
                 "description": "Pack version",
                 "example": "1.0.0"
+              },
+              "worker_affinity": {
+                "$ref": "#/components/schemas/Value"
+              },
+              "worker_selector": {
+                "$ref": "#/components/schemas/Value"
+              },
+              "worker_tolerations": {
+                "$ref": "#/components/schemas/Value"
               }
             }
           },
@@ -24087,6 +25107,9 @@
               "conditions",
               "action_params",
               "trigger_params",
+              "sensor_worker_selector",
+              "sensor_worker_tolerations",
+              "sensor_worker_affinity",
               "enabled",
               "is_adhoc",
               "created",
@@ -24187,6 +25210,18 @@
                 "type": "string",
                 "description": "Unique reference identifier",
                 "example": "slack.notify_on_error"
+              },
+              "sensor_worker_affinity": {
+                "type": "object"
+              },
+              "sensor_worker_selector": {
+                "type": "object"
+              },
+              "sensor_worker_tolerations": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
               },
               "trace_tag_template": {
                 "type": [
@@ -25788,6 +26823,15 @@
             "minimum": 0
           }
         }
+      },
+      "ArtifactBodyState": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "ready",
+          "deleting",
+          "cleanup_claimed"
+        ]
       },
       "ArtifactClassification": {
         "type": "string",
@@ -27548,6 +28592,13 @@
           }
         }
       },
+      "ChecksumSubject": {
+        "type": "string",
+        "enum": [
+          "archive_bytes",
+          "directory_content"
+        ]
+      },
       "CloneDashboardRequest": {
         "type": "object",
         "required": [
@@ -27621,7 +28672,8 @@
             "type": "string",
             "description": "Component name"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "ConcurrencyPolicyRequest": {
         "type": "object",
@@ -28169,17 +29221,11 @@
         ],
         "properties": {
           "config": {
-            "type": [
-              "object",
-              "null"
-            ],
+            "type": "object",
             "description": "Event configuration"
           },
           "payload": {
-            "type": [
-              "object",
-              "null"
-            ],
+            "type": "object",
             "description": "Event payload data"
           },
           "trace_tag": {
@@ -28464,7 +29510,7 @@
         "type": "object",
         "description": "Request to create a new key/secret",
         "required": [
-          "ref",
+          "local_ref",
           "owner_type",
           "name",
           "value"
@@ -28475,29 +29521,15 @@
             "description": "Whether to encrypt the value at rest (default: false; use --encrypt / -e from CLI)",
             "example": false
           },
+          "local_ref": {
+            "type": "string",
+            "description": "Identifier within the selected owner scope. The server uses it to construct the canonical ref.",
+            "example": "github_token"
+          },
           "name": {
             "type": "string",
             "description": "Human-readable name for the key",
             "example": "GitHub API Token"
-          },
-          "owner": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Optional owner string identifier",
-            "example": "github-integration"
-          },
-          "owner_action": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/i64",
-                "description": "Optional owner action ID"
-              }
-            ]
           },
           "owner_action_ref": {
             "type": [
@@ -28507,27 +29539,13 @@
             "description": "Optional owner action reference",
             "example": "github.create_issue"
           },
-          "owner_identity": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/i64",
-                "description": "Optional owner identity ID"
-              }
-            ]
-          },
-          "owner_pack": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/i64",
-                "description": "Optional owner pack ID"
-              }
-            ]
+          "owner_identity_login": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional owner identity login",
+            "example": "alice@example.com"
           },
           "owner_pack_ref": {
             "type": [
@@ -28536,17 +29554,6 @@
             ],
             "description": "Optional owner pack reference",
             "example": "github"
-          },
-          "owner_sensor": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/i64",
-                "description": "Optional owner sensor ID"
-              }
-            ]
           },
           "owner_sensor_ref": {
             "type": [
@@ -28559,11 +29566,6 @@
           "owner_type": {
             "$ref": "#/components/schemas/OwnerType",
             "description": "Type of owner (system, identity, pack, action, sensor)"
-          },
-          "ref": {
-            "type": "string",
-            "description": "Unique reference for the key (e.g., \"github_token\", \"aws_secret_key\")",
-            "example": "github_token"
           },
           "value": {
             "description": "The secret value to store. Can be a string, object, array, number, or boolean."
@@ -28686,6 +29688,18 @@
             "type": "string",
             "description": "Pack version (semver format recommended)",
             "example": "1.0.0"
+          },
+          "worker_affinity": {
+            "$ref": "#/components/schemas/Value",
+            "description": "Mandatory worker affinity inherited by this pack's actions, sensors, and tests."
+          },
+          "worker_selector": {
+            "$ref": "#/components/schemas/Value",
+            "description": "Mandatory worker labels inherited by this pack's actions, sensors, and tests."
+          },
+          "worker_tolerations": {
+            "$ref": "#/components/schemas/Value",
+            "description": "Mandatory worker taint tolerations inherited by this pack's actions, sensors, and tests."
           }
         }
       },
@@ -28863,6 +29877,21 @@
             "type": "string",
             "description": "Unique reference identifier (e.g., \"mypack.notify_on_error\")",
             "example": "slack.notify_on_error"
+          },
+          "sensor_worker_affinity": {
+            "type": "object",
+            "description": "Required and preferred sensor-worker affinity for this rule."
+          },
+          "sensor_worker_selector": {
+            "type": "object",
+            "description": "Required labels for the sensor worker that runs this rule's managed sensor."
+          },
+          "sensor_worker_tolerations": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Taints tolerated by the sensor worker for this rule."
           },
           "trace_tag_template": {
             "type": [
@@ -29058,49 +30087,6 @@
             },
             "description": "Worker taints tolerated by this sensor process.",
             "default": []
-          }
-        }
-      },
-      "CreateSensorTokenRequest": {
-        "type": "object",
-        "description": "Request body for creating sensor tokens",
-        "required": [
-          "sensor_ref",
-          "trigger_types"
-        ],
-        "properties": {
-          "pack_ref": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Registered pack reference. Internal worker callers must provide it;\npublic callers may omit it and let the API resolve it."
-          },
-          "permission_set_refs": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Explicit sensor cache permission-set refs. `standard` grants read-only\naccess to the registered sensor and pack cache scopes."
-          },
-          "sensor_ref": {
-            "type": "string",
-            "description": "Sensor reference (e.g., \"core.timer\")"
-          },
-          "trigger_types": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "List of trigger types this sensor can create events for"
-          },
-          "ttl_seconds": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "Optional TTL in seconds (default: 86400 = 24 hours, max: 259200 = 72 hours)"
           }
         }
       },
@@ -30090,10 +31076,10 @@
             "items": {
               "type": "string"
             },
-            "description": "List of pack sources (git URLs, HTTP URLs, or registry refs)",
+            "description": "List of explicit Git or archive URLs. Registry refs must use /packs/install.",
             "example": [
               "https://github.com/attune/pack-slack.git",
-              "aws@2.0.0"
+              "https://example.com/aws-2.0.0.tar.gz"
             ]
           },
           "ref_spec": {
@@ -30531,10 +31517,7 @@
             "description": "Event ID"
           },
           "payload": {
-            "type": [
-              "object",
-              "null"
-            ],
+            "type": "object",
             "description": "Event payload data"
           },
           "rule": {
@@ -30608,7 +31591,6 @@
           "id",
           "trigger_ref",
           "has_payload",
-          "payload",
           "created"
         ],
         "properties": {
@@ -30626,13 +31608,6 @@
           "id": {
             "$ref": "#/components/schemas/i64",
             "description": "Event ID"
-          },
-          "payload": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "description": "Event payload data, when present"
           },
           "rule": {
             "oneOf": [
@@ -31655,8 +32630,7 @@
           },
           "no_registry": {
             "type": "boolean",
-            "description": "Treat the source as explicit and do not resolve it through pack registries",
-            "example": false
+            "description": "Require an explicit URL or existing local path instead of registry lookup."
           },
           "ref_spec": {
             "type": [
@@ -31665,6 +32639,14 @@
             ],
             "description": "Git branch, tag, or commit reference",
             "example": "main"
+          },
+          "registry_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Restrict registry-reference resolution to one managed index."
           },
           "skip_deps": {
             "type": "boolean",
@@ -31690,6 +32672,7 @@
             "description": "Git repository source",
             "required": [
               "url",
+              "ref",
               "checksum",
               "type"
             ],
@@ -31699,10 +32682,7 @@
                 "description": "Checksum in format \"algorithm:hash\""
               },
               "ref": {
-                "type": [
-                  "string",
-                  "null"
-                ],
+                "type": "string",
                 "description": "Git ref (tag, branch, commit)"
               },
               "type": {
@@ -31845,6 +32825,14 @@
         "type": "object",
         "description": "Request body for internal sensor token creation/reissue.\n\nWorker/service tokens must provide `sensor_ref` and `trigger_types`.\nSensor-token refresh calls may omit those fields; the server will derive them\nfrom authenticated identity state.",
         "properties": {
+          "assignment_generation": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Current sensor workload assignment generation (required for worker/service callers)."
+          },
           "pack_ref": {
             "type": [
               "string",
@@ -31886,6 +32874,22 @@
             ],
             "format": "int64",
             "description": "Optional TTL in seconds (default: 86400 = 24 hours, max: 259200 = 72 hours)"
+          },
+          "worker_instance": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Worker process instance that owns the assignment (required for worker/service callers)."
+          },
+          "workload_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Assigned sensor workload ID (required for worker/service callers)."
           }
         }
       },
@@ -31895,6 +32899,7 @@
         "required": [
           "id",
           "ref",
+          "local_ref",
           "owner_type",
           "name",
           "encrypted",
@@ -31918,6 +32923,11 @@
             "$ref": "#/components/schemas/i64",
             "description": "Unique key ID"
           },
+          "local_ref": {
+            "type": "string",
+            "description": "Key identifier within its owner scope",
+            "example": "github_token"
+          },
           "name": {
             "type": "string",
             "description": "Human-readable name",
@@ -31928,8 +32938,8 @@
               "string",
               "null"
             ],
-            "description": "Owner identifier",
-            "example": "github-integration"
+            "description": "Authoritative owner reference",
+            "example": "github"
           },
           "owner_action": {
             "oneOf": [
@@ -32006,7 +33016,7 @@
           "ref": {
             "type": "string",
             "description": "Unique reference identifier",
-            "example": "github_token"
+            "example": "system.github_token"
           },
           "updated": {
             "type": "string",
@@ -32015,7 +33025,7 @@
             "example": "2024-01-13T10:30:00Z"
           },
           "value": {
-            "description": "The value. Encrypted values are null unless explicitly decrypted."
+            "description": "The secret value (decrypted if encrypted). Can be a string, object, array, number, or boolean."
           }
         }
       },
@@ -32025,6 +33035,7 @@
         "required": [
           "id",
           "ref",
+          "local_ref",
           "owner_type",
           "name",
           "encrypted",
@@ -32046,6 +33057,11 @@
             "$ref": "#/components/schemas/i64",
             "description": "Unique key ID"
           },
+          "local_ref": {
+            "type": "string",
+            "description": "Key identifier within its owner scope",
+            "example": "github_token"
+          },
           "name": {
             "type": "string",
             "description": "Human-readable name",
@@ -32056,8 +33072,8 @@
               "string",
               "null"
             ],
-            "description": "Owner identifier",
-            "example": "github-integration"
+            "description": "Authoritative owner reference",
+            "example": "github"
           },
           "owner_type": {
             "$ref": "#/components/schemas/OwnerType",
@@ -32066,7 +33082,7 @@
           "ref": {
             "type": "string",
             "description": "Unique reference identifier",
-            "example": "github_token"
+            "example": "system.github_token"
           }
         }
       },
@@ -32328,6 +33344,13 @@
       "PackContents": {
         "type": "object",
         "description": "Pack contents summary",
+        "required": [
+          "actions",
+          "sensors",
+          "triggers",
+          "rules",
+          "workflows"
+        ],
         "properties": {
           "actions": {
             "type": "array",
@@ -32364,7 +33387,8 @@
             },
             "description": "List of bundled workflows"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "PackDependencies": {
         "type": "object",
@@ -32398,7 +33422,8 @@
             ],
             "description": "Python version requirement"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "PackDependency": {
         "type": "object",
@@ -32474,6 +33499,7 @@
           "version",
           "author",
           "license",
+          "keywords",
           "runtime_deps",
           "install_sources",
           "contents"
@@ -32578,6 +33604,83 @@
             "type": "string",
             "description": "Semantic version (latest available)"
           }
+        },
+        "additionalProperties": false
+      },
+      "PackInstallProvenance": {
+        "type": "object",
+        "required": [
+          "artifact_type",
+          "checksum_verified",
+          "fallback_occurred"
+        ],
+        "properties": {
+          "artifact_type": {
+            "type": "string",
+            "description": "Concrete installed artifact type (git, archive, or a local source type)."
+          },
+          "artifact_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Selected artifact URL or local path."
+          },
+          "checksum": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Canonical checksum in `algorithm:hash` form. For archives this covers\nthe downloaded artifact bytes; for Git and local sources it covers the\ninstalled directory content."
+          },
+          "checksum_subject": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ChecksumSubject",
+                "description": "Exact subject represented by `checksum`."
+              }
+            ]
+          },
+          "checksum_verified": {
+            "type": "boolean",
+            "description": "Whether the checksum was verified against its documented subject."
+          },
+          "fallback_occurred": {
+            "type": "boolean",
+            "description": "Whether installation fell back from the preferred registry artifact."
+          },
+          "git_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Selected Git branch, tag, or commit, when applicable."
+          },
+          "registry_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "API-managed registry row selected for resolution, when known."
+          },
+          "registry_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Registry index URL that resolved the pack, when applicable."
+          },
+          "resolved_pack": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Canonical resolved registry identity in `pack@version` form."
+          }
         }
       },
       "PackInstallResponse": {
@@ -32588,9 +33691,35 @@
           "tests_skipped"
         ],
         "properties": {
+          "install_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "ID of the pack install tracking record, present when tests were dispatched."
+          },
+          "install_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Current install status: pending, running, activating, succeeded, failed, or rolled_back."
+          },
           "pack": {
             "$ref": "#/components/schemas/PackResponse",
             "description": "The installed/registered pack"
+          },
+          "provenance": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PackInstallProvenance",
+                "description": "Concrete artifact and registry provenance selected for this install."
+              }
+            ]
           },
           "test_result": {
             "oneOf": [
@@ -32606,6 +33735,72 @@
           "tests_skipped": {
             "type": "boolean",
             "description": "Whether tests were skipped"
+          }
+        }
+      },
+      "PackInstallStatusResponse": {
+        "type": "object",
+        "description": "Response describing a tracked pack installation attempt.",
+        "required": [
+          "install_id",
+          "pack_ref",
+          "pack_version",
+          "status",
+          "trigger_reason",
+          "started_at"
+        ],
+        "properties": {
+          "error_message": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Failure detail, when the install failed"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the install reached a terminal state"
+          },
+          "install_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Pack install record id"
+          },
+          "pack_ref": {
+            "type": "string",
+            "description": "Pack reference this install attempt belongs to"
+          },
+          "pack_version": {
+            "type": "string",
+            "description": "Pack version being installed"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When installation activities started"
+          },
+          "status": {
+            "type": "string",
+            "description": "pending, running, activating, succeeded, failed, or rolled_back"
+          },
+          "test_execution_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "ID of the pack_test_execution row produced by the run, when available"
+          },
+          "test_result": {
+            "description": "Snapshot of the PackTestResult, when available"
+          },
+          "trigger_reason": {
+            "type": "string",
+            "description": "Why the install was triggered (install, update, manual, validation)"
           }
         }
       },
@@ -32691,11 +33886,23 @@
           "tags",
           "runtime_deps",
           "dependencies",
+          "worker_selector",
+          "worker_tolerations",
+          "worker_affinity",
           "is_standard",
           "created",
           "updated"
         ],
         "properties": {
+          "action_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Number of actions registered for this pack",
+            "example": 12
+          },
           "conf_schema": {
             "type": "object",
             "description": "Configuration schema"
@@ -32753,6 +33960,15 @@
             "description": "Unique reference identifier",
             "example": "slack"
           },
+          "rule_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Number of rules registered for this pack",
+            "example": 5
+          },
           "runtime_deps": {
             "type": "array",
             "items": {
@@ -32763,6 +33979,15 @@
               "shell",
               "python"
             ]
+          },
+          "sensor_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Number of sensors registered for this pack",
+            "example": 2
           },
           "tags": {
             "type": "array",
@@ -32775,6 +34000,15 @@
               "collaboration"
             ]
           },
+          "trigger_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Number of triggers registered for this pack",
+            "example": 3
+          },
           "updated": {
             "type": "string",
             "format": "date-time",
@@ -32785,6 +34019,15 @@
             "type": "string",
             "description": "Pack version",
             "example": "1.0.0"
+          },
+          "worker_affinity": {
+            "$ref": "#/components/schemas/Value"
+          },
+          "worker_selector": {
+            "$ref": "#/components/schemas/Value"
+          },
+          "worker_tolerations": {
+            "$ref": "#/components/schemas/Value"
           }
         }
       },
@@ -33763,7 +35006,6 @@
                 "id",
                 "trigger_ref",
                 "has_payload",
-                "payload",
                 "created"
               ],
               "properties": {
@@ -33781,13 +35023,6 @@
                 "id": {
                   "$ref": "#/components/schemas/i64",
                   "description": "Event ID"
-                },
-                "payload": {
-                  "type": [
-                    "object",
-                    "null"
-                  ],
-                  "description": "Event payload data, when present"
                 },
                 "rule": {
                   "oneOf": [
@@ -34222,6 +35457,7 @@
               "required": [
                 "id",
                 "ref",
+                "local_ref",
                 "owner_type",
                 "name",
                 "encrypted",
@@ -34243,6 +35479,11 @@
                   "$ref": "#/components/schemas/i64",
                   "description": "Unique key ID"
                 },
+                "local_ref": {
+                  "type": "string",
+                  "description": "Key identifier within its owner scope",
+                  "example": "github_token"
+                },
                 "name": {
                   "type": "string",
                   "description": "Human-readable name",
@@ -34253,8 +35494,8 @@
                     "string",
                     "null"
                   ],
-                  "description": "Owner identifier",
-                  "example": "github-integration"
+                  "description": "Authoritative owner reference",
+                  "example": "github"
                 },
                 "owner_type": {
                   "$ref": "#/components/schemas/OwnerType",
@@ -34263,7 +35504,7 @@
                 "ref": {
                   "type": "string",
                   "description": "Unique reference identifier",
-                  "example": "github_token"
+                  "example": "system.github_token"
                 }
               }
             },
@@ -34574,6 +35815,9 @@
                 "trigger_ref",
                 "action_params",
                 "trigger_params",
+                "sensor_worker_selector",
+                "sensor_worker_tolerations",
+                "sensor_worker_affinity",
                 "enabled",
                 "created",
                 "updated"
@@ -34640,6 +35884,18 @@
                   "type": "string",
                   "description": "Unique reference identifier",
                   "example": "slack.notify_on_error"
+                },
+                "sensor_worker_affinity": {
+                  "type": "object"
+                },
+                "sensor_worker_selector": {
+                  "type": "object"
+                },
+                "sensor_worker_tolerations": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
                 },
                 "trace_tag_template": {
                   "type": [
@@ -36419,6 +37675,21 @@
             "$ref": "#/components/schemas/ComponentCounts",
             "description": "Registered components by type"
           },
+          "install_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Pack install tracking ID when tests were dispatched or failed to dispatch"
+          },
+          "install_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Current pack install status"
+          },
           "pack_id": {
             "type": "integer",
             "format": "int64",
@@ -36659,6 +37930,9 @@
           "conditions",
           "action_params",
           "trigger_params",
+          "sensor_worker_selector",
+          "sensor_worker_tolerations",
+          "sensor_worker_affinity",
           "enabled",
           "is_adhoc",
           "created",
@@ -36760,6 +38034,18 @@
             "description": "Unique reference identifier",
             "example": "slack.notify_on_error"
           },
+          "sensor_worker_affinity": {
+            "type": "object"
+          },
+          "sensor_worker_selector": {
+            "type": "object"
+          },
+          "sensor_worker_tolerations": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
           "trace_tag_template": {
             "type": [
               "string",
@@ -36806,6 +38092,9 @@
           "trigger_ref",
           "action_params",
           "trigger_params",
+          "sensor_worker_selector",
+          "sensor_worker_tolerations",
+          "sensor_worker_affinity",
           "enabled",
           "created",
           "updated"
@@ -36872,6 +38161,18 @@
             "type": "string",
             "description": "Unique reference identifier",
             "example": "slack.notify_on_error"
+          },
+          "sensor_worker_affinity": {
+            "type": "object"
+          },
+          "sensor_worker_selector": {
+            "type": "object"
+          },
+          "sensor_worker_tolerations": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
           },
           "trace_tag_template": {
             "type": [
@@ -37101,7 +38402,9 @@
           "label",
           "version",
           "pack_ref",
-          "definition"
+          "definition",
+          "param_schema",
+          "out_schema"
         ],
         "properties": {
           "definition": {
@@ -37155,10 +38458,7 @@
             "description": "Parameter schema (flat format with inline required/secret)"
           },
           "reference_allowed_pack_refs": {
-            "type": [
-              "array",
-              "null"
-            ],
+            "type": "array",
             "items": {
               "type": "string"
             },
@@ -37166,7 +38466,8 @@
             "example": [
               "incident_response",
               "deployments"
-            ]
+            ],
+            "default": []
           },
           "reference_visibility": {
             "oneOf": [
@@ -38976,6 +40277,36 @@
             ],
             "description": "Pack version",
             "example": "2.0.0"
+          },
+          "worker_affinity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Value"
+              }
+            ]
+          },
+          "worker_selector": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Value"
+              }
+            ]
+          },
+          "worker_tolerations": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Value"
+              }
+            ]
           }
         }
       },
@@ -39080,7 +40411,10 @@
         "required": [
           "conditions",
           "action_params",
-          "trigger_params"
+          "trigger_params",
+          "sensor_worker_selector",
+          "sensor_worker_tolerations",
+          "sensor_worker_affinity"
         ],
         "properties": {
           "action_params": {
@@ -39141,6 +40475,30 @@
             "example": [
               "core.agent_reader"
             ]
+          },
+          "sensor_worker_affinity": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Replacement sensor-worker affinity."
+          },
+          "sensor_worker_selector": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Replacement sensor-worker selector."
+          },
+          "sensor_worker_tolerations": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object"
+            },
+            "description": "Replacement sensor-worker tolerations."
           },
           "trace_tag_template": {
             "type": [

@@ -65,6 +65,14 @@ Errors include an error message/code and appropriate HTTP status.
 | Analytics/history | TimescaleDB rollups and entity history. |
 | Agent | Binary download and agent info. |
 
+`POST /api/v1/packs/install` accepts optional `registry_id` to resolve a pack
+ref only through one enabled managed index. `no_registry: true` instead
+requires an explicit URL or a path already visible to the API server and disables registry lookup;
+the options are mutually exclusive. Registry installs bind the resolved ref
+and version to `pack.yaml`, and higher-priority index fetch/validation errors
+abort resolution. A forced replacement also requires pack `configure`
+permission and preserves the existing owner.
+
 ## OpenAPI
 
 This wiki stores a versioned snapshot of the API contract:

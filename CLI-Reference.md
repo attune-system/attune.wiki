@@ -132,24 +132,53 @@ attune pack upload ./packs/my_pack
 attune pack upload ./packs/my_pack --force
 attune pack register /opt/attune/packs/my_pack
 attune pack install https://example.com/pack.git --ref-spec v1.0.0
+attune pack install my_pack@1.0.0 --registry-id 42
+attune pack install https://example.com/my-pack.tar.gz --no-registry
 ```
+
+Prefer registry references for verified installation. The direct remote example
+requires the deployment-level
+`pack_registry.allow_unverified_direct_remote_installs: true` opt-in and an
+approved HTTPS host.
+
+`--registry-id` pins a registry ref to one enabled managed index. `--no-registry`
+requires an explicit URL or a path already visible to the API server, never
+performs registry lookup, and cannot be combined with `--registry-id`. The CLI
+does not upload workstation-local paths.
 
 Pack upload works from a local workstation. Pack register requires the path to be visible from the API service.
 
-Prefer `pack upload` for local content. Successful `pack register` responses include the registered pack plus test status/skipped-test information and render consistently in table, JSON, and YAML output. Use `pack install --no-registry` when a source must be treated literally without registry resolution; the CLI sends this choice to the server.
+Prefer `pack upload` for local content. Successful `pack register` responses include the registered pack plus test status/skipped-test information and render consistently in table, JSON, and YAML output.
 
 ## Pack indices
 
 ```bash
 attune pack index list
 attune pack index add <url>
+attune pack index update <id> --position 0
 attune pack index browse
+attune pack index show <pack-ref>
 attune pack index delete <id>
+attune pack index-entry ./packs/my_pack --git-url https://example.com/my_pack.git --git-ref <commit-sha>
+attune pack index-update --index index.json ./packs/my_pack --git-url https://example.com/my_pack.git --git-ref <commit-sha>
+attune pack index-merge --file merged-index.json first-index.json second-index.json
 ```
 
-Use indices to manage trusted pack catalogs.
+Use `pack index` to manage server-side trusted pack catalogs. `index-entry`,
+`index-update`, and `index-merge` build index files locally.
 See [Custom Pack Indices](Custom-Pack-Indices.md) for ordering, format,
 hosting, validation, and configuration examples.
+
+## Shell completion
+
+```bash
+source <(attune completion bash)
+```
+
+`attune completion fish` and `attune completion zsh` emit files for the Fish
+and Zsh completion directories. The scripts complete commands and options
+locally. Dynamic action and parameter candidates use the active profile and
+fail closed when the API is unavailable.
 
 ## Actions and executions
 

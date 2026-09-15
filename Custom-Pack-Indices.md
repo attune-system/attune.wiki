@@ -18,11 +18,11 @@ builder are published in
 
 ## Use the standard index
 
-Fresh and upgraded Attune databases include the standard index as managed
-configuration:
+Fresh and upgraded Attune databases include an immutable standard-index
+snapshot as managed configuration:
 
 ```text
-https://raw.githubusercontent.com/attune-system/index/main/index.json
+https://raw.githubusercontent.com/attune-system/index/c9e48439677847797d056efb94ba1c855e188df9/index.json
 ```
 
 It appears in the Web UI and through:
@@ -39,14 +39,19 @@ it again through the CLI:
 
 ```bash
 attune pack index add \
-  https://raw.githubusercontent.com/attune-system/index/main/index.json \
+  https://raw.githubusercontent.com/attune-system/index/c9e48439677847797d056efb94ba1c855e188df9/index.json \
   --name "Attune Standard Pack Index"
 ```
+
+Add the live `main` URL separately only when catalog updates independent of
+Attune releases are an explicit operational choice.
 
 Attune approves `raw.githubusercontent.com`, `github.com`, and
 `codeload.github.com` by default for this index and its install sources. Set
 `pack_registry.approved_public_hosts: []` to opt out explicitly. See
 [Configure approved hosts](#configure-approved-hosts) for custom policy.
+`codeload.github.com` is required because every pinned standard-index Git
+source has an independently checksummed codeload archive fallback.
 
 ## Standard index publishing automation
 
@@ -90,6 +95,15 @@ Configured indices have an integer position. Lower positions are searched
 first. When two enabled indices contain the same pack `ref`, the first index
 wins for browse, detail, and install resolution.
 
+Install resolution is fail-closed. A fetch or validation error from any
+higher-priority index aborts the install instead of allowing a lower-priority
+index to supply the same ref. To make the origin explicit, install with the
+numeric managed index ID:
+
+```bash
+attune pack install example@1.2.3 --registry-id 42
+```
+
 This makes the following order useful:
 
 | Position | Index | Purpose |
@@ -118,8 +132,14 @@ attune pack index delete 42
 
 API-managed indices are stored in PostgreSQL and managed through the Web UI,
 CLI, or API. Static `pack_registry.indices` configuration is a bootstrap
-fallback. Once any API-managed index rows exist, the API-managed list takes
-precedence over the static list.
+fallback. The pinned standard snapshot alone does not suppress static bootstrap
+entries, except canonical duplicates of managed rows. Once any non-standard
+API-managed row exists, the API-managed list takes precedence over the static
+list.
+
+Attune blocks deletion of the last non-standard managed index while any static
+index is enabled. Disable or remove the static entries before deleting that
+managed row.
 
 ## Build a GitHub organization index
 
@@ -334,6 +354,33 @@ Unknown top-level fields are rejected by the canonical schema.
 Unknown fields directly on a pack entry are rejected. Put custom extension
 metadata under `meta`.
 
+### Manifest normalization
+
+The maintained Python builder and Attune CLI index commands use the same
+manifest precedence. Canonical fields win by presence:
+
+- `label`, then `name`, then pack ref.
+- Canonical `tags`, then top-level `keywords`, then `meta.keywords`.
+- Top-level `license`, then `meta.license`.
+- Top-level `homepage`, then `meta.documentation_url`.
+- Top-level `use_case`, then `meta.use_case`.
+
+Discovery and runtime arrays are sorted and deduplicated. List dependencies are
+normalized to `{"packs": [...]}`; object dependencies map to the supported
+dependency fields. JSON-compatible manifest `meta` fields are preserved. The
+GitHub organization builder adds repository-derived branch, commit, and star
+metadata, while the local CLI does not invent GitHub-only fields.
+Canonical scalar metadata must be strings. Discovery, runtime, and dependency
+arrays accept strings and finite numbers; nulls, booleans, objects, and
+non-finite values are rejected rather than silently dropped or coerced.
+
+Both `attune pack index-entry` and `attune pack index-update` require at least
+one real `--git-url` or `--archive-url`; neither command emits placeholder
+sources. A Git URL also requires an explicit `--git-ref`; the CLI never
+fabricates `v<version>`. `index-update` sorts entries by ref, advances
+`last_updated` only when pack content changes, validates the resulting index,
+and writes atomically.
+
 ### Install sources and checksums
 
 Git source:
@@ -364,8 +411,11 @@ Archive source:
 ```
 
 The archive checksum is SHA-256 over the downloaded archive bytes. Attune
-prefers a Git source when an entry provides both types, then falls back to the
-first archive source. Keep Git refs immutable and archive URLs versioned.
+prefers a Git source when an entry provides both types. If Git download,
+validation, or checksum verification fails, it tries the first archive source
+using that archive's independent checksum. Provenance records the checksum of
+the source actually verified. Keep Git refs immutable and archive URLs
+versioned.
 
 Checksum verification is enabled by default. Disabling it weakens source
 integrity and is not recommended for production.
@@ -418,15 +468,18 @@ Validation should be required before every publication. At minimum, reject:
 - Duplicate pack refs.
 - Unsorted or nondeterministic generated output.
 - Missing install sources.
-- Mutable Git refs in production catalogs.
+- Git refs other than immutable 40-character commit SHAs in production
+  catalogs, including custom indices validated with `--custom`.
 - Invalid or missing checksums.
 - Component counts where arrays are required.
 - HTTP or unapproved source hosts.
 
 ## Host an index
 
-Any stable HTTPS endpoint that returns the JSON file within Attune's configured
-size and timeout limits can host an index. Common choices are:
+Any stable HTTPS endpoint without query parameters that returns the JSON file
+within Attune's configured size and timeout limits can host an index. This
+excludes presigned and other query-authenticated URLs: query-authenticated index
+and pack-source URLs are rejected. Common choices are:
 
 - A raw file in a public GitHub repository.
 - An object-storage bucket behind HTTPS.
@@ -498,7 +551,7 @@ pack_registry:
       priority: 0
       enabled: true
     - name: Attune Standard
-      url: https://raw.githubusercontent.com/attune-system/index/main/index.json
+      url: https://raw.githubusercontent.com/attune-system/index/c9e48439677847797d056efb94ba1c855e188df9/index.json
       priority: 10
       enabled: true
   approved_public_hosts:
@@ -510,8 +563,10 @@ pack_registry:
 ```
 
 Lower `priority` values are searched first. The API-managed equivalent uses
-`position`. Once API-managed rows exist, they replace the static bootstrap list
-for normal index resolution.
+`position`. The pinned standard snapshot alone retains static bootstrap entries
+as lower-priority fallbacks, excluding canonical duplicates of managed rows.
+Any non-standard API-managed row replaces the static bootstrap list for normal
+index resolution.
 
 ## Configure an authenticated index
 
@@ -534,10 +589,11 @@ curl --fail-with-body \
 API-managed header values are encrypted at rest and returned as `[REDACTED]`.
 Do not commit private-index tokens to YAML or shell scripts.
 
-A private index does not automatically make its install sources private. The
-current Git installer rejects SSH and credential-bearing Git URLs. Ensure every
-pack has an install source that the consuming deployment can retrieve through
-an approved HTTPS host and supported authentication model.
+A private index does not automatically make its install sources private. Index
+headers are used only to fetch the index. The current Git installer rejects SSH
+and credential-bearing Git URLs, and archive downloads do not send custom
+headers. Every pack source must therefore be retrievable from an approved HTTPS
+host without per-request credentials.
 
 ## Test discovery and installation
 
@@ -565,7 +621,8 @@ archive safety, pack validation, dependencies, and runtime setup.
 
 - Confirm the add request succeeded and the index is enabled.
 - Confirm you are using the intended Attune API profile.
-- Check whether static configuration was replaced by API-managed rows.
+- Check whether static configuration was replaced by a non-standard
+  API-managed row.
 
 ### Index fetch fails
 

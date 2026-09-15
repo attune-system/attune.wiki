@@ -41,7 +41,7 @@ security:
     enabled: true
     discovery_url: https://sso.example.com/.well-known/openid-configuration
     client_id: attune
-    client_secret: ${OIDC_CLIENT_SECRET}
+    client_secret: replace-with-literal-secret
     provider_name: sso
     provider_label: Company SSO
     redirect_uri: https://attune.example.com/auth/callback
@@ -128,7 +128,7 @@ security:
     user_search_base: "ou=users,dc=example,dc=com"
     user_filter: "(uid={login})"
     search_bind_dn: "cn=attune-readonly,ou=service-accounts,dc=example,dc=com"
-    search_bind_password: ${LDAP_SEARCH_BIND_PASSWORD}
+    search_bind_password: replace-with-literal-secret
     login_attr: uid
     email_attr: mail
     display_name_attr: cn
@@ -138,6 +138,10 @@ security:
 ```
 
 Use search-and-bind when user DNs vary or the login value is not enough to construct a DN. `search_bind_dn` and `search_bind_password` must both be set or both omitted; setting only one is a configuration error.
+
+Raw Attune YAML does not interpolate `${TOKEN}` placeholders. Values shown in
+these YAML examples are literal; prefer the corresponding `ATTUNE__...`
+environment override or deployment secret injection for credentials.
 
 | Field | Purpose |
 | --- | --- |

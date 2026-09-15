@@ -164,8 +164,9 @@ ENCRYPTION_KEY=$(openssl rand -base64 32)
 
 # Write to environment file
 sudo tee /etc/attune/environment <<EOF
-JWT_SECRET=${JWT_SECRET}
-ENCRYPTION_KEY=${ENCRYPTION_KEY}
+ATTUNE_CONFIG=/etc/attune/attune.yaml
+ATTUNE__SECURITY__JWT_SECRET=${JWT_SECRET}
+ATTUNE__SECURITY__ENCRYPTION_KEY=${ENCRYPTION_KEY}
 RUST_MIN_STACK=67108864
 RUST_LOG=info
 EOF
@@ -183,7 +184,7 @@ database:
   url: "postgresql://attune:your_password@localhost:5432/attune"
   max_connections: 10
 
-rabbitmq:
+message_queue:
   url: "amqp://attune:your_password@localhost:5672/attune"
 
 server:
@@ -194,6 +195,13 @@ notifier:
   host: "0.0.0.0"
   port: 8081
 ```
+
+Package upgrades preserve administrator-owned configuration while migrating
+legacy configuration during package postinstall: top-level `rabbitmq` becomes
+`message_queue`; `JWT_SECRET`, `ENCRYPTION_KEY`, and `ATTUNE__RABBITMQ__URL`
+become their current `ATTUNE__...` names. The exact obsolete shipped
+`agent.binary_dir`-only block is removed; completed or custom agent settings
+and all administrator values are preserved.
 
 ### 3. Initialize the database
 
@@ -208,8 +216,13 @@ sudo -u postgres createdb -O attune attune
 sudo -u postgres psql -d attune -c "CREATE EXTENSION IF NOT EXISTS timescaledb;"
 
 # Apply the migrations embedded in the API package, then exit
-sudo -u attune sh -c '. /etc/attune/environment; exec /usr/bin/attune-api --migrate'
+sudo -u attune sh -c 'set -a; . /etc/attune/environment; set +a; exec /usr/bin/attune-api --config /etc/attune/attune.yaml --migrate'
 ```
+
+For a v0.2.1 upgrade from a database with legacy SQLx checksums, this
+`attune-api --migrate` step is required once. Its embedded runner bridges the
+released checksums before SQLx validation; standalone `sqlx migrate run` cannot
+perform that pre-validation bridge.
 
 ### 4. Start and enable services
 
